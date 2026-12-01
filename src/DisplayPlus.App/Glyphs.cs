@@ -6,32 +6,33 @@ namespace DisplayPlus.App;
 /// <summary>Segoe Fluent Icons code points (Segoe MDL2 Assets on Windows 10 uses the same ones).</summary>
 internal static class Glyphs
 {
-    public const string Monitor = "";
-    public const string Remote = "";
-    public const string Both = "";
-    public const string Laptop = "";
-    public const string Game = "";
-    public const string Film = "";
-    public const string Work = "";
-    public const string Moon = "";
-    public const string Star = "";
-    public const string StarFilled = "";
+    public const string Monitor = "\uE7F4";
+    public const string Remote = "\uE8AF";
+    public const string Both = "\uE7C4";
+    public const string Laptop = "\uE7F8";
+    public const string Game = "\uE7FC";
+    public const string Film = "\uE8B2";
+    public const string Work = "\uE821";
+    public const string Moon = "\uE708";
+    public const string Star = "\uE734";
+    public const string StarFilled = "\uE735";
 
-    public const string Add = "";
-    public const string Delete = "";
-    public const string Settings = "";
-    public const string Refresh = "";
-    public const string Identify = "";
-    public const string Sync = "";
-    public const string Play = "";
-    public const string Volume = "";
-    public const string Brightness = "";
-    public const string Keyboard = "";
-    public const string Warning = "";
-    public const string Info = "";
-    public const string Close = "";
-    public const string Check = "";
-    public const string Cycle = "";
+    public const string Home = "\uE80F";
+    public const string Add = "\uE710";
+    public const string Delete = "\uE74D";
+    public const string Settings = "\uE713";
+    public const string Refresh = "\uE72C";
+    public const string Identify = "\uE890";
+    public const string Sync = "\uE895";
+    public const string Play = "\uE768";
+    public const string Volume = "\uE767";
+    public const string Brightness = "\uE706";
+    public const string Keyboard = "\uE765";
+    public const string Warning = "\uE7BA";
+    public const string Info = "\uE946";
+    public const string Close = "\uE711";
+    public const string Check = "\uE73E";
+    public const string Cycle = "\uE8AB";
 
     public static string For(ProfileIcon icon) => icon switch
     {

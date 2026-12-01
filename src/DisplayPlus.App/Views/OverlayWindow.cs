@@ -51,7 +51,7 @@ internal sealed class OverlayWindow : Window
 
         var icon = new TextBlock
         {
-            Text = problem ? "" : glyph,
+            Text = problem ? "\uE7BA" : glyph,
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
             FontSize = 22,
             VerticalAlignment = VerticalAlignment.Center,
