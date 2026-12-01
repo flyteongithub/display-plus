@@ -8,7 +8,7 @@ Thanks for wanting to help. Display+ changes how people's screens are set up, so
 2. Clone the repo and run `dotnet test`. Everything should pass before you change anything.
 3. Run the app with `--demo` to work on the UI without touching your real displays.
 
-The engine (`DisplayPlus.Core`) builds and tests on Windows, macOS and Linux. The app and the real display tests need Windows. The real display tests only read your setup, or apply exactly what's already there.
+The engine (`DisplayPlus.Core`) builds and tests on Windows, macOS and Linux. The app and the real display tests need Windows. The real display tests only read your setup or apply exactly what's already there.
 
 ## Ground rules
 
@@ -26,7 +26,7 @@ Changing displays can go wrong in ways tests don't catch. Before sending a chang
 
 - Try it with the window's **Apply** button first, so the 15 second countdown can put things back.
 - Try turning a display on, turning it off and changing the main display.
-- If you can, try a display on HDMI and one on DisplayPort, and say what graphics card you used.
+- If you can, try a display on HDMI and one on DisplayPort. Say what graphics card you used.
 
 ## Pull requests
 

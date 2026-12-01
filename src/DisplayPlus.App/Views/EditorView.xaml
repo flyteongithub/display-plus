@@ -247,7 +247,7 @@
                     <Button Content="Apply" Command="{Binding ApplyCommand}" Style="{DynamicResource AccentButtonStyle}" MinWidth="96" />
                 </StackPanel>
                 <TextBlock Text="&#xE946;" Style="{StaticResource Glyph}" Margin="0,0,12,0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                <TextBlock Text="Changes aren't on your displays yet. Apply them, or save them as a profile." VerticalAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock Text="Changes aren't on your displays yet. Apply them or save them as a profile." VerticalAlignment="Center" TextWrapping="Wrap" />
             </DockPanel>
         </Border>
     </Grid>

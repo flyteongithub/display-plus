@@ -168,7 +168,7 @@ internal sealed class MonitorControlsViewModel : ObservableObject
         IsLoading = false;
         if (controls is null)
         {
-            Message = "This display doesn't answer DDC/CI, so its brightness and input can't be changed from here. Most TVs don't, and some monitors have it turned off in their own menu.";
+            Message = "This display doesn't answer DDC/CI, so its brightness and input can't be changed from here. Most TVs don't and some monitors have it turned off in their own menu.";
             return;
         }
 

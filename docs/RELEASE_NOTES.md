@@ -1,6 +1,6 @@
 First preview of Display+.
 
-**Profiles** remember which displays are on, the main display, resolution, refresh rate, orientation, position, scaling, HDR and the sound output. Each one can have a global shortcut, and one more shortcut steps through them all.
+**Profiles** remember which displays are on, the main display, resolution, refresh rate, orientation, position, scaling, HDR and the sound output. Each one can have a global shortcut and one more shortcut steps through them all.
 
 **First run** makes a profile for each display plus one with everything on, so a monitor and a TV get Monitor, TV and Both on Ctrl+Alt+1, 2 and 3.
 

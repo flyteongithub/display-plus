@@ -47,11 +47,11 @@ Display+ saves the whole setup as a profile and puts it back exactly, in one go,
 - HDR on or off for each display
 - The sound output to switch to, like the TV's HDMI audio
 - A global shortcut for each profile, plus one shortcut that steps through them all
-- Displays that aren't plugged in are skipped, never treated as an error, and a profile never turns every display off
+- Displays that aren't plugged in are skipped rather than treated as an error and a profile never turns every display off
 
 **Switching**
 - Shortcuts work from anywhere, even with the window closed
-- A tray panel with every profile one click away, and a right-click menu
+- A tray panel with every profile one click away plus a right-click menu
 - A small pop-up confirms each switch (you can turn it off)
 - `DisplayPlus.exe --apply "TV"` switches and quits, for scripts, shortcuts and Stream Deck buttons
 
@@ -64,6 +64,17 @@ Display+ saves the whole setup as a profile and puts it back exactly, in one go,
 
 **Monitor controls**
 - Brightness, contrast and input source over DDC/CI, on monitors that support it
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/profile-dark.png">
+    <img src="docs/profile-light.png" alt="The TV profile with its shortcut and sound output" width="600">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/tray-dark.png">
+    <img src="docs/tray-light.png" alt="The tray panel with one click per profile" width="240">
+  </picture>
+</p>
 
 ## Good to know
 

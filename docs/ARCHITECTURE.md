@@ -38,7 +38,7 @@ Display+ is split so the judgement calls (which display is which, what mode to u
 - **CCD** (`QueryDisplayConfig`, `SetDisplayConfig`) is the only proper way to switch displays on and off and to read stable identities: device paths, EDID maker and product codes. Scaling and HDR are also CCD device-info calls.
 - **GDI** (`ChangeDisplaySettingsEx`) is still the most dependable way to set resolution, refresh rate, rotation, position and the main display together. Every display is queued with `CDS_NORESET`, then applied in one call so the desktop only rearranges once.
 
-Each step is skipped when nothing about it changes, so switching to a profile that's already active does nothing at all, and the screens only flicker when they have to.
+Each step is skipped when nothing about it changes, so switching to a profile that's already active does nothing at all and the screens only flicker when they have to.
 
 ## Turning displays on
 
