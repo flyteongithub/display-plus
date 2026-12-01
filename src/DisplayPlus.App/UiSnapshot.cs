@@ -224,11 +224,12 @@ internal static class UiSnapshot
             // A brush normally stretches everything the visual draws into the rectangle, and that
             // includes the hidden part of a page scrolled out of view, which squashes the picture.
             // So draw exactly the window's area, except for the tray panel, which has a shadow round it.
+            // The brush sees the content after its layout transform, so the area is transformed too.
             var brush = new VisualBrush(content);
             if (!transparent)
             {
                 brush.ViewboxUnits = BrushMappingMode.Absolute;
-                brush.Viewbox = new Rect(0, 0, width, height);
+                brush.Viewbox = content.LayoutTransform.TransformBounds(new Rect(0, 0, width, height));
             }
 
             context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
