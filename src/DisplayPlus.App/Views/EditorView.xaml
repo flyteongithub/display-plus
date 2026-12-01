@@ -204,7 +204,7 @@
                         <StackPanel Grid.Row="1" Grid.Column="2" Visibility="{Binding HasMirrorChoices, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="Show" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding MirrorChoices}" SelectedItem="{Binding SelectedMirror}" DisplayMemberPath="Label" HorizontalAlignment="Stretch"
-                                      ToolTip="Its own space extends the desktop. Same as another display shows that display's picture (duplicate)." />
+                                      ToolTip="Extend gives this display its own space on the desktop. Duplicate shows the same picture as another display." />
                         </StackPanel>
                         <StackPanel Grid.Row="1" Grid.Column="4" Visibility="{Binding ShowHdrToggle, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="HDR" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />

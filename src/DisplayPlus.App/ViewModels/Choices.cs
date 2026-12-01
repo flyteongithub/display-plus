@@ -42,7 +42,7 @@ public sealed record MirrorChoice(DisplayKey? Key, string Name)
 {
     public static readonly MirrorChoice Extend = new(null, "");
 
-    public string Label => Key is null ? "Its own space (extend)" : $"Same as {Name} (duplicate)";
+    public string Label => Key is null ? "Extend" : $"Duplicate {Name}";
 
     public override string ToString() => Label;
 }
