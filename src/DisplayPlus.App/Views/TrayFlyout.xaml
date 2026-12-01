@@ -1,0 +1,89 @@
+<Window x:Class="DisplayPlus.App.Views.TrayFlyout"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:DisplayPlus.App.ViewModels"
+        Style="{x:Null}"
+        Title="Display+"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        Width="340" SizeToContent="Height">
+
+    <Border x:Name="Root" Margin="14" CornerRadius="8" Padding="8"
+            Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+            BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}" BorderThickness="1"
+            TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+            TextElement.FontFamily="Segoe UI Variable Text, Segoe UI" TextElement.FontSize="14">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="0.3" />
+        </Border.Effect>
+
+        <StackPanel>
+            <!-- Header -->
+            <DockPanel Margin="8,6,4,8">
+                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="{Binding SettingsCommand}" ToolTip="Settings" Padding="7">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" FontSize="14" />
+                </Button>
+                <Image DockPanel.Dock="Left" Source="/Assets/DisplayPlus.png" Width="22" Height="22" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Display+" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource CaptionText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Profiles -->
+            <ItemsControl ItemsSource="{Binding Profiles}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:TrayProfile}">
+                        <Button Style="{StaticResource SubtleButton}" HorizontalContentAlignment="Stretch" Padding="8,7" Margin="0,1"
+                                Command="{Binding DataContext.ApplyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="IconTile" Width="32" Height="32" CornerRadius="6" Margin="0,0,12,0"
+                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                    <TextBlock x:Name="IconGlyph" Text="{Binding Glyph}" Style="{StaticResource Glyph}" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding HotkeyText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                <TextBlock x:Name="Check" Grid.Column="3" Text="&#xE73E;" Style="{StaticResource Glyph}" FontSize="13" Margin="10,0,4,0"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Visibility="Hidden" />
+                            </Grid>
+                        </Button>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="IconTile" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                <Setter TargetName="IconGlyph" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="No profiles yet. Open Display+ to make one." Style="{StaticResource CaptionText}" Margin="8,4,8,8"
+                       Visibility="{Binding HasNoProfiles, Converter={StaticResource BoolToVisibility}}" />
+
+            <Border Style="{StaticResource Divider}" Margin="4,6" />
+
+            <!-- Footer -->
+            <DockPanel Margin="0,0,0,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Command="{Binding QuitCommand}" Padding="10,6">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7E8;" Style="{StaticResource Glyph}" FontSize="13" Margin="0,0,8,0" />
+                        <TextBlock Text="Quit" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding OpenCommand}" HorizontalAlignment="Left" Padding="10,6">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8A7;" Style="{StaticResource Glyph}" FontSize="13" Margin="0,0,8,0" />
+                        <TextBlock Text="Open Display+" />
+                    </StackPanel>
+                </Button>
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>

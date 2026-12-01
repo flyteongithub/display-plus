@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>DisplayPlus</AssemblyName>
+    <RootNamespace>DisplayPlus.App</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\DisplayPlus.ico</ApplicationIcon>
+    <Description>Switch between display setups with one hotkey.</Description>
+    <!-- WPF's Fluent theme switch is still marked experimental in .NET 10. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\DisplayPlus.ico" />
+    <Resource Include="Assets\DisplayPlus.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DisplayPlus.Core\DisplayPlus.Core.csproj" />
+    <ProjectReference Include="..\DisplayPlus.Windows\DisplayPlus.Windows.csproj" />
+  </ItemGroup>
+
+</Project>

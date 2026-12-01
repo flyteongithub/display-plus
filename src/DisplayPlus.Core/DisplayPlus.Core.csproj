@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DisplayPlus.Core</RootNamespace>
+    <Description>The engine behind Display+: display models, profiles, hotkeys and apply planning. No UI and no Windows APIs.</Description>
+  </PropertyGroup>
+
+</Project>

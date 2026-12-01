@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DisplayPlus.App/DisplayPlus.App.csproj" />
+    <Project Path="src/DisplayPlus.Core/DisplayPlus.Core.csproj" />
+    <Project Path="src/DisplayPlus.Windows/DisplayPlus.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DisplayPlus.Core.Tests/DisplayPlus.Core.Tests.csproj" />
+    <Project Path="tests/DisplayPlus.Windows.Tests/DisplayPlus.Windows.Tests.csproj" />
+  </Folder>
+</Solution>

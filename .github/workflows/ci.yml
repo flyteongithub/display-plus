@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    env:
+      DOTNET_NOLOGO: '1'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore DisplayPlus.slnx
+
+      - name: Build
+        run: dotnet build DisplayPlus.slnx --configuration Release --no-restore
+
+      - name: Engine tests
+        run: dotnet test tests/DisplayPlus.Core.Tests --configuration Release --no-build
+
+      - name: Windows tests (read-only, on the runner's real display)
+        run: dotnet test tests/DisplayPlus.Windows.Tests --configuration Release --no-build --logger "console;verbosity=detailed"
+
+      - name: Publish the app
+        run: >
+          dotnet publish src/DisplayPlus.App/DisplayPlus.App.csproj
+          --configuration Release --runtime win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none
+          --output publish/win-x64
+
+      - name: Render the UI
+        shell: pwsh
+        run: |
+          # Pretend hardware only. This never touches the runner's displays.
+          $out = Join-Path $env:RUNNER_TEMP 'ui'
+          $app = Start-Process publish/win-x64/DisplayPlus.exe -ArgumentList '--render-to', $out -PassThru
+          if (-not $app.WaitForExit(240000)) { $app.Kill(); throw 'The app did not finish rendering in time.' }
+          "App exit code: $($app.ExitCode)"
+          if (Test-Path "$out/error.txt") { Get-Content "$out/error.txt" }
+          Get-ChildItem $out -Filter *.png | ForEach-Object { "$($_.Name) $($_.Length) bytes" }
+          New-Item -ItemType Directory -Force ui-render | Out-Null
+          Copy-Item "$out/*.png" ui-render -ErrorAction SilentlyContinue
+          if ($app.ExitCode -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: ui-render/*.png
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DisplayPlus-win-x64
+          path: publish/win-x64/DisplayPlus.exe

@@ -1,0 +1,74 @@
+using DisplayPlus.Core.Models;
+using DisplayPlus.Core.Profiles;
+
+namespace DisplayPlus.App.ViewModels;
+
+// Items for the drop-downs. Records, so a fresh instance still matches the selected one.
+
+public sealed record ResolutionChoice(int Width, int Height, bool IsNative)
+{
+    public string Label => IsNative ? $"{Width} × {Height} (native)" : $"{Width} × {Height}";
+
+    public override string ToString() => Label;
+}
+
+public sealed record RefreshChoice(int Hz)
+{
+    public string Label => $"{Hz} Hz";
+
+    public override string ToString() => Label;
+}
+
+public sealed record RotationChoice(Rotation Rotation)
+{
+    public static readonly IReadOnlyList<RotationChoice> All =
+        [new(Rotation.None), new(Rotation.Rotate90), new(Rotation.Rotate180), new(Rotation.Rotate270)];
+
+    public string Label => Rotation.DisplayName();
+
+    public override string ToString() => Label;
+}
+
+/// <summary>A scaling percentage, or null for "leave it as it is".</summary>
+public sealed record ScaleChoice(int? Percent, bool IsRecommended)
+{
+    public string Label => Percent is { } p ? IsRecommended ? $"{p}% (recommended)" : $"{p}%" : "Don't change";
+
+    public override string ToString() => Label;
+}
+
+public sealed record ThemeChoice(AppTheme Theme)
+{
+    public static readonly IReadOnlyList<ThemeChoice> All = [new(AppTheme.System), new(AppTheme.Light), new(AppTheme.Dark)];
+
+    public string Label => Theme switch
+    {
+        AppTheme.Light => "Light",
+        AppTheme.Dark => "Dark",
+        _ => "Same as Windows",
+    };
+
+    public override string ToString() => Label;
+}
+
+public sealed record IconChoice(ProfileIcon Icon)
+{
+    public static readonly IReadOnlyList<IconChoice> All = Enum.GetValues<ProfileIcon>().Select(i => new IconChoice(i)).ToList();
+
+    public string Glyph => Glyphs.For(Icon);
+}
+
+/// <summary>A sound output, or "Don't change" when <see cref="Target"/> is null.</summary>
+public sealed record AudioChoice(AudioTarget? Target, bool IsAvailable)
+{
+    public string Label => Target is null ? "Don't change" : IsAvailable ? Target.Name : $"{Target.Name} (not connected)";
+
+    public override string ToString() => Label;
+}
+
+public sealed record InputChoice(int Value)
+{
+    public string Label => Core.Ddc.InputSources.Describe(Value);
+
+    public override string ToString() => Label;
+}
