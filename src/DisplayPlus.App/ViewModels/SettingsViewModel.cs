@@ -119,8 +119,6 @@ internal sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    public string CommandLineHelp => "DisplayPlus.exe --apply \"TV\"   switches to a profile and exits, for scripts or a Stream Deck button.";
-
     public ICommand OpenFolderCommand { get; }
 
     public ICommand OpenWebsiteCommand { get; }

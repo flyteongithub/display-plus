@@ -131,7 +131,7 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
     public string Title => _profile?.Name ?? "Current setup";
 
     public string Subtitle => IsLive
-        ? "Change anything here, then apply. Windows asks you to confirm in case a display goes blank."
+        ? "Change anything here, then apply. You get 15 seconds to confirm, in case a display goes blank."
         : "Changes save as you go. Apply it here, from the tray or with its shortcut.";
 
     public bool IsDirty
@@ -366,7 +366,7 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
         tile.Top = _offsetY + rect.Y * _scale + TileGap;
         tile.CanvasWidth = Math.Max(24, rect.Width * _scale - 2 * TileGap);
         tile.CanvasHeight = Math.Max(16, rect.Height * _scale - 2 * TileGap);
-        tile.IsCompact = tile.CanvasWidth < 150 || tile.CanvasHeight < 84;
+        tile.IsCompact = tile.CanvasWidth < 140 || tile.CanvasHeight < 96;
     }
 
     // Loading and keeping in step with the hardware.

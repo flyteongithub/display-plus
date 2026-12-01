@@ -28,6 +28,8 @@ public sealed class HotkeyBox : TextBox
 
     public HotkeyBox()
     {
+        // A subclass doesn't pick up the theme's implicit TextBox style on its own.
+        SetResourceReference(StyleProperty, typeof(TextBox));
         IsReadOnly = true;
         IsReadOnlyCaretVisible = false;
         Cursor = Cursors.Hand;

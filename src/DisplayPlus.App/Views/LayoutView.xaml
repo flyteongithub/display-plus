@@ -33,18 +33,24 @@
                             <Border x:Name="Fill" CornerRadius="8" Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0.16" />
                             <Border x:Name="Stroke" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
 
-                            <TextBlock Text="{Binding Number}" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,8" />
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Viewbox Grid.Row="0" MaxHeight="40" Margin="0,6,0,0" VerticalAlignment="Center" StretchDirection="DownOnly">
+                                    <TextBlock Text="{Binding Number}" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold" />
+                                </Viewbox>
+                                <StackPanel x:Name="Label" Grid.Row="1" Margin="12,0,12,10">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
 
                             <TextBlock Text="&#xE735;" Style="{StaticResource Glyph}" FontSize="13" Margin="0,9,10,0"
                                        HorizontalAlignment="Right" VerticalAlignment="Top"
                                        Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" ToolTip="Main display"
                                        Visibility="{Binding Primary, Converter={StaticResource BoolToVisibility}}" />
-
-                            <StackPanel x:Name="Label" VerticalAlignment="Bottom" Margin="12,0,12,10">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
                         </Grid>
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsSelected}" Value="True">

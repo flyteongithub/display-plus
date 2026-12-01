@@ -169,7 +169,8 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="10,7,8,7">
+                    <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="10,7,8,7"
+                            TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
                         <Grid>
                             <Border x:Name="Pill" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" Margin="-10,0,0,0"
                                     Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />

@@ -4,7 +4,7 @@
              xmlns:controls="clr-namespace:DisplayPlus.App.Controls">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel MaxWidth="780" HorizontalAlignment="Stretch">
+        <StackPanel>
             <TextBlock Text="Settings" Style="{StaticResource HeaderText}" Margin="2,2,0,14" />
 
             <!-- General -->
@@ -61,8 +61,13 @@
                     <Border Style="{StaticResource Divider}" />
 
                     <TextBlock Text="Each profile has its own shortcut too. Set it on the profile's page." Style="{StaticResource CaptionText}" />
-                    <TextBlock Text="{Binding CommandLineHelp}" Style="{StaticResource CaptionText}" Margin="0,6,0,0"
-                               FontFamily="Cascadia Mono, Consolas" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Border Style="{StaticResource Chip}">
+                            <TextBlock Text="DisplayPlus.exe --apply &quot;TV&quot;" FontFamily="Cascadia Mono, Consolas" FontSize="12" />
+                        </Border>
+                        <TextBlock Text="switches to a profile and exits. Handy for scripts and Stream Deck buttons." Style="{StaticResource CaptionText}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

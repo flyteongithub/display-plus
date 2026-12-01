@@ -32,7 +32,7 @@ internal sealed class SidebarItem : ObservableObject
 
     public string Title => _profile?.Name ?? "Current setup";
 
-    public string Glyph => _profile is { } p ? Glyphs.For(p.Icon) : Glyphs.Settings;
+    public string Glyph => _profile is { } p ? Glyphs.For(p.Icon) : Glyphs.Home;
 
     public string HotkeyText => HotkeyService.Describe(_profile?.Hotkey);
 
