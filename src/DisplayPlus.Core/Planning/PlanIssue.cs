@@ -27,4 +27,5 @@ public static class IssueCodes
     public const string HdrUnsupported = "hdr-unsupported";
     public const string PrimaryMoved = "primary-moved";
     public const string LayoutAdjusted = "layout-adjusted";
+    public const string MirrorUnavailable = "mirror-unavailable";
 }

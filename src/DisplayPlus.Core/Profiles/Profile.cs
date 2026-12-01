@@ -14,6 +14,7 @@ public enum ProfileIcon
     Work,
     Moon,
     Star,
+    Projector,
 }
 
 /// <summary>A saved display setup you can switch to in one go.</summary>
@@ -29,6 +30,12 @@ public sealed record Profile
 
     /// <summary>Sound output to switch to. Null leaves sound alone.</summary>
     public AudioTarget? Audio { get; init; }
+
+    /// <summary>
+    /// Switch to this profile by itself when the displays plugged in change and all of its
+    /// displays are there, like docking a laptop.
+    /// </summary>
+    public bool AutoSwitch { get; init; }
 
     public IReadOnlyList<ProfileDisplay> Displays { get; init; } = [];
 
@@ -56,6 +63,12 @@ public sealed record ProfileDisplay
     public int? ScalePercent { get; init; }
 
     public bool? Hdr { get; init; }
+
+    /// <summary>
+    /// Show the same picture as this display (duplicate) instead of having its own space on the
+    /// desktop. Null for the usual extended desktop.
+    /// </summary>
+    public DisplayKey? MirrorOf { get; init; }
 
     public string Name => Display.Name;
 }

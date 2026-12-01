@@ -25,6 +25,11 @@ public sealed record DisplayTarget
     /// <summary>Null leaves HDR alone.</summary>
     public bool? Hdr { get; init; }
 
+    /// <summary>The display this one duplicates, or null when it has its own space.</summary>
+    public DisplayInfo? MirrorOf { get; init; }
+
+    public bool IsMirror => MirrorOf is not null;
+
     public bool TurnsOn => Enabled && !Display.IsActive;
 
     public bool TurnsOff => !Enabled && Display.IsActive;
@@ -40,6 +45,13 @@ public sealed record DisplayTarget
         if (!current.IsActive)
         {
             return true;
+        }
+
+        // A duplicate takes its picture from another display. Which one is compared as part of
+        // the grouping (ApplyPlan.GroupsDiffer), not here.
+        if (IsMirror)
+        {
+            return false;
         }
 
         return (Mode is { } mode && current.CurrentMode != mode) ||
@@ -58,7 +70,9 @@ public sealed record DisplayTarget
         Enabled != current.IsActive || ChangesLayout(current) || ChangesScale(current) || ChangesHdr(current);
 
     public override string ToString() =>
-        Enabled ? $"{Display.Name}: {Mode} {Rotation} at {Position}{(Primary ? " (main)" : "")}" : $"{Display.Name}: off";
+        !Enabled ? $"{Display.Name}: off"
+        : IsMirror ? $"{Display.Name}: duplicating {MirrorOf!.Name}"
+        : $"{Display.Name}: {Mode} {Rotation} at {Position}{(Primary ? " (main)" : "")}";
 }
 
 /// <summary>What applying a profile would do, worked out up front.</summary>
@@ -77,10 +91,41 @@ public sealed record ApplyPlan
 
     public IEnumerable<DisplayTarget> Enabled => Targets.Where(t => t.Enabled);
 
-    public bool ChangesTopology => Targets.Any(t => t.TurnsOn || t.TurnsOff);
+    public bool ChangesTopology => Targets.Any(t => t.TurnsOn || t.TurnsOff) || GroupsDiffer();
 
     /// <summary>True when the displays already look exactly like this.</summary>
-    public bool IsAlreadyApplied => Targets.All(t => !t.ChangesAnything(t.Display));
+    public bool IsAlreadyApplied => Targets.All(t => !t.ChangesAnything(t.Display)) && !GroupsDiffer();
+
+    /// <summary>
+    /// Which displays should show the same picture, as sets of device paths. A display with its
+    /// own space is a set of one.
+    /// </summary>
+    public IReadOnlyList<HashSet<string>> Groups =>
+        Enabled.Where(t => !t.IsMirror)
+            .Select(main => Enabled
+                .Where(t => t == main || SamePath(t.MirrorOf, main.Display))
+                .Select(t => t.Display.Key.DevicePath)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase))
+            .ToList();
+
+    /// <summary>The grouping as it was when the plan was made.</summary>
+    public bool GroupsDiffer() =>
+        GroupsDiffer(Targets.Where(t => t.Display.IsActive).GroupBy(t => t.Display.SourceKey ?? t.Display.SystemId)
+            .Select(g => g.Select(t => t.Display.Key.DevicePath).ToHashSet(StringComparer.OrdinalIgnoreCase))
+            .ToList());
+
+    /// <summary>The grouping compared with how the displays are right now.</summary>
+    public bool GroupsDiffer(DisplaySnapshot now) =>
+        GroupsDiffer(now.Groups.Select(g => g.Select(d => d.Key.DevicePath).ToHashSet(StringComparer.OrdinalIgnoreCase)).ToList());
+
+    private bool GroupsDiffer(List<HashSet<string>> current)
+    {
+        var wanted = Groups;
+        return wanted.Count != current.Count || !wanted.All(w => current.Any(c => c.SetEquals(w)));
+    }
+
+    private static bool SamePath(DisplayInfo? a, DisplayInfo b) =>
+        a is not null && string.Equals(a.Key.DevicePath, b.Key.DevicePath, StringComparison.OrdinalIgnoreCase);
 
     public string? FirstProblem =>
         Issues.FirstOrDefault(i => i.Severity == IssueSeverity.Blocker)?.Message

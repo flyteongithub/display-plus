@@ -28,7 +28,12 @@
                     <TextBlock Text="{Binding Glyph}" Style="{StaticResource Glyph}" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="&#xE945;" Style="{StaticResource Glyph}" FontSize="11" Margin="6,1,0,0" Opacity="0.7"
+                                   ToolTip="Switches by itself when its displays are plugged in."
+                                   Visibility="{Binding IsAuto, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Visibility="{Binding HasHotkey, Converter={StaticResource BoolToVisibility}}" Margin="0,1,0,0">
                         <TextBlock Text="{Binding HotkeyText}" Style="{StaticResource CaptionText}" />
                         <TextBlock Text="&#xE7BA;" Style="{StaticResource Glyph}" FontSize="11" Margin="6,1,0,0"

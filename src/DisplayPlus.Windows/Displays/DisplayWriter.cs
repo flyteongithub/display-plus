@@ -7,7 +7,7 @@ namespace DisplayPlus.Windows.Displays;
 /// <summary>
 /// Carries out a plan in four steps, each skipped when there's nothing to do so the screens
 /// only flicker when they have to:
-/// 1. switch displays on and off (CCD),
+/// 1. switch displays on and off and set up duplicates (CCD),
 /// 2. resolution, refresh rate, rotation, position and main display in one batch (GDI),
 /// 3. scaling, 4. HDR (CCD device info).
 /// </summary>
@@ -35,14 +35,25 @@ internal static class DisplayWriter
             return ApplyResult.Failed("None of the profile's displays are connected any more.");
         }
 
+        // Which display each duplicate copies, by system ID.
+        var mirrorOf = new Dictionary<string, string>();
+        foreach (var target in plan.Enabled.Where(t => t.IsMirror))
+        {
+            if (current.Find(target.Display.Key.DevicePath) is { } copy &&
+                current.Find(target.MirrorOf!.Key.DevicePath) is { } main)
+            {
+                mirrorOf[copy.SystemId] = main.SystemId;
+            }
+        }
+
         var isOn = current.Active.Select(d => d.SystemId).ToHashSet();
-        if (!isOn.SetEquals(wantOn.Select(d => d.SystemId)))
+        if (!isOn.SetEquals(wantOn.Select(d => d.SystemId)) || plan.GroupsDiffer(current))
         {
             var primaryPath = plan.Enabled.FirstOrDefault(t => t.Primary)?.Display.Key.DevicePath;
             var primaryId = primaryPath is null ? null : current.Find(primaryPath)?.SystemId;
             try
             {
-                SetTopology(wantOn.Select(d => d.SystemId).ToHashSet(), primaryId);
+                problems.AddRange(SetTopology(wantOn, primaryId, mirrorOf));
             }
             catch (DisplayException ex)
             {
@@ -67,6 +78,7 @@ internal static class DisplayWriter
             pairs.Add((target, now));
         }
 
+        pairs.RemoveAll(p => p.Target.IsMirror);
         if (pairs.Any(p => p.Target.ChangesLayout(p.Current)))
         {
             problems.AddRange(SetLayout(pairs));
@@ -112,27 +124,29 @@ internal static class DisplayWriter
     }
 
     /// <summary>
-    /// Makes exactly these targets active. Keeps the paths of displays that stay on, finds a
-    /// free source for each display being turned on and lets Windows fill in its modes.
+    /// Makes exactly these displays active, with duplicates sharing their main display's source.
+    /// Displays that keep their own picture keep their path and modes; everything else gets a
+    /// free source on its graphics card and Windows fills in the modes. Returns problems that
+    /// didn't stop the switch, like a duplicate that had to get its own space.
     /// </summary>
-    private static void SetTopology(HashSet<string> wanted, string? primaryId)
+    private static List<string> SetTopology(List<DisplayInfo> wanted, string? primaryId, Dictionary<string, string> mirrorOf)
     {
+        var problems = new List<string>();
         var (allPaths, _) = Ccd.Query(Ccd.QDC_ALL_PATHS);
         var (activePaths, activeModes) = Ccd.Query(Ccd.QDC_ONLY_ACTIVE_PATHS);
+        var names = wanted.ToDictionary(d => d.SystemId, d => d.Name);
 
-        var kept = activePaths.Where(p => wanted.Contains(DisplayReader.SystemIdOf(p.targetInfo))).ToList();
-        var keptIds = kept.Select(p => DisplayReader.SystemIdOf(p.targetInfo)).ToHashSet();
-        var usedSources = kept.Select(p => (p.sourceInfo.adapterId, p.sourceInfo.id)).ToHashSet();
+        var claimed = new HashSet<string>();
+        var chosen = new List<(DISPLAYCONFIG_PATH_INFO Path, bool KeepModes, uint SharedSourceMode)>();
+        var sources = new Dictionary<string, (DISPLAYCONFIG_PATH_SOURCE_INFO Source, uint ModeIndex)>();
 
-        var added = new List<DISPLAYCONFIG_PATH_INFO>();
-        foreach (var id in wanted.Where(id => !keptIds.Contains(id)))
+        DISPLAYCONFIG_PATH_INFO FreshPath(string id, Func<DISPLAYCONFIG_PATH_INFO, bool> sourceOk)
         {
-            var found = false;
             foreach (var candidate in allPaths)
             {
                 if (DisplayReader.SystemIdOf(candidate.targetInfo) != id ||
                     candidate.targetInfo.targetAvailable == 0 ||
-                    usedSources.Contains((candidate.sourceInfo.adapterId, candidate.sourceInfo.id)))
+                    !sourceOk(candidate))
                 {
                     continue;
                 }
@@ -144,20 +158,63 @@ internal static class DisplayWriter
                 path.targetInfo.refreshRate = default;
                 path.targetInfo.scanLineOrdering = 0;
                 path.targetInfo.rotation = DISPLAYCONFIG_ROTATION.Identity;
-                added.Add(path);
-                usedSources.Add((path.sourceInfo.adapterId, path.sourceInfo.id));
-                found = true;
-                break;
+                return path;
             }
 
-            if (!found)
+            throw new DisplayException($"The graphics card has no free output for {names.GetValueOrDefault(id, "that display")}.", 0);
+        }
+
+        void AddOwn(string id)
+        {
+            var active = activePaths.Cast<DISPLAYCONFIG_PATH_INFO?>().FirstOrDefault(p => DisplayReader.SystemIdOf(p!.Value.targetInfo) == id);
+            if (active is { } kept && claimed.Add(DisplayReader.SourceKeyOf(kept.sourceInfo)))
             {
-                throw new DisplayException("The graphics card has no free output for that display.", 0);
+                chosen.Add((kept, true, Ccd.DISPLAYCONFIG_PATH_MODE_IDX_INVALID));
+                sources[id] = (kept.sourceInfo, kept.sourceInfo.modeInfoIdx);
+                return;
+            }
+
+            var path = FreshPath(id, p => !claimed.Contains(DisplayReader.SourceKeyOf(p.sourceInfo)));
+            claimed.Add(DisplayReader.SourceKeyOf(path.sourceInfo));
+            chosen.Add((path, false, Ccd.DISPLAYCONFIG_PATH_MODE_IDX_INVALID));
+            sources[id] = (path.sourceInfo, Ccd.DISPLAYCONFIG_PATH_MODE_IDX_INVALID);
+        }
+
+        // Displays with their own picture first, the main display before the rest so it keeps
+        // its source and modes.
+        var own = wanted.Select(d => d.SystemId).Where(id => !mirrorOf.ContainsKey(id))
+            .OrderByDescending(id => id == primaryId)
+            .ToList();
+        foreach (var id in own)
+        {
+            AddOwn(id);
+        }
+
+        // Then the duplicates, each on the same source as the display it copies.
+        foreach (var (id, mainId) in mirrorOf)
+        {
+            if (!sources.TryGetValue(mainId, out var main))
+            {
+                AddOwn(id);
+                continue;
+            }
+
+            try
+            {
+                var path = FreshPath(id, p =>
+                    p.sourceInfo.adapterId.Equals(main.Source.adapterId) && p.sourceInfo.id == main.Source.id);
+                chosen.Add((path, false, main.ModeIndex));
+            }
+            catch (DisplayException)
+            {
+                // Different graphics cards can't share a picture.
+                problems.Add($"{names.GetValueOrDefault(id)} can't duplicate {names.GetValueOrDefault(mainId)} from a different graphics card, so it gets its own space.");
+                AddOwn(id);
             }
         }
 
         // First try: hand over the full setup, keeping the existing modes. Windows fills in modes
-        // for the newly added displays.
+        // for anything new, and duplicates point at the same source mode as their main display.
         var modes = new List<DISPLAYCONFIG_MODE_INFO>();
         var remap = new Dictionary<uint, uint>();
         uint Remap(uint index)
@@ -177,20 +234,29 @@ internal static class DisplayWriter
             return mapped;
         }
 
-        var supplied = kept.Select(p =>
+        var supplied = chosen.Select(c =>
         {
-            p.sourceInfo.modeInfoIdx = Remap(p.sourceInfo.modeInfoIdx);
-            p.targetInfo.modeInfoIdx = Remap(p.targetInfo.modeInfoIdx);
+            var p = c.Path;
+            if (c.KeepModes)
+            {
+                p.sourceInfo.modeInfoIdx = Remap(p.sourceInfo.modeInfoIdx);
+                p.targetInfo.modeInfoIdx = Remap(p.targetInfo.modeInfoIdx);
+            }
+            else if (c.SharedSourceMode != Ccd.DISPLAYCONFIG_PATH_MODE_IDX_INVALID)
+            {
+                p.sourceInfo.modeInfoIdx = Remap(c.SharedSourceMode);
+            }
+
             return p;
-        }).Concat(added).ToArray();
+        }).ToArray();
 
         // Windows wants the main display at 0,0. If the old main display is going away, slide the
         // ones that stay so the new main display sits there.
         var primary = supplied.Cast<DISPLAYCONFIG_PATH_INFO?>()
             .FirstOrDefault(p => DisplayReader.SystemIdOf(p!.Value.targetInfo) == primaryId);
-        if (primary is { } main && main.sourceInfo.modeInfoIdx < modes.Count)
+        if (primary is { } mainPath && mainPath.sourceInfo.modeInfoIdx < modes.Count)
         {
-            var origin = modes[(int)main.sourceInfo.modeInfoIdx].sourceMode.position;
+            var origin = modes[(int)mainPath.sourceInfo.modeInfoIdx].sourceMode.position;
             for (var i = 0; i < modes.Count; i++)
             {
                 if (modes[i].infoType == DISPLAYCONFIG_MODE_INFO_TYPE.Source)
@@ -209,7 +275,7 @@ internal static class DisplayWriter
 
         if (error == Ccd.ERROR_SUCCESS)
         {
-            return;
+            return problems;
         }
 
         // Second try: just the topology, and let Windows use whatever it remembers for it.
@@ -228,6 +294,8 @@ internal static class DisplayWriter
         {
             throw new DisplayException("Windows wouldn't switch the displays over.", error);
         }
+
+        return problems;
     }
 
     /// <summary>Waits up to a few seconds for the new set of displays to show up as active.</summary>

@@ -38,6 +38,9 @@ internal sealed class SidebarItem : ObservableObject
 
     public bool HasHotkey => _profile?.Hotkey is not null;
 
+    /// <summary>Switches by itself when its displays are plugged in.</summary>
+    public bool IsAuto => _profile?.AutoSwitch == true;
+
     /// <summary>The displays look like this profile right now.</summary>
     public bool IsActive
     {

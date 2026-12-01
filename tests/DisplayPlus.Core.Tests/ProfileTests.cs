@@ -14,13 +14,23 @@ public class ProfileTests
     {
         var profiles = ProfileFactory.Starters(TestDisplays.Snapshot(TestDisplays.Monitor(), TestDisplays.Tv()));
 
-        Assert.Equal(["Monitor", "TV", "Both"], profiles.Select(p => p.Name));
-        Assert.Equal(["Ctrl+Alt+1", "Ctrl+Alt+2", "Ctrl+Alt+3"], profiles.Select(p => p.Hotkey.ToString()));
+        Assert.Equal(["Monitor", "TV", "Both", "Duplicate"], profiles.Select(p => p.Name));
+        Assert.Equal(["Ctrl+Alt+1", "Ctrl+Alt+2", "Ctrl+Alt+3", "Ctrl+Alt+4"], profiles.Select(p => p.Hotkey.ToString()));
+        Assert.Equal(TestDisplays.MonitorKey, profiles[3].Displays.Single(d => d.Display == TestDisplays.TvKey).MirrorOf);
         Assert.Equal(ProfileIcon.Tv, profiles[1].Icon);
 
         var tv = profiles[1].Displays.Single(d => d.Enabled);
         Assert.Equal(TestDisplays.TvKey, tv.Display);
         Assert.Equal(new DisplayMode(3840, 2160, 60), tv.Mode);
+    }
+
+    [Fact]
+    public void ThreeDisplaysGetAllDisplaysAndNoDuplicate()
+    {
+        var profiles = ProfileFactory.Starters(TestDisplays.Snapshot(TestDisplays.Monitor(), TestDisplays.Tv(), TestDisplays.Side()));
+        Assert.Equal(4, profiles.Count);
+        Assert.Equal("All displays", profiles[^1].Name);
+        Assert.Equal(3, profiles[^1].Displays.Count(d => d.Enabled));
     }
 
     [Fact]

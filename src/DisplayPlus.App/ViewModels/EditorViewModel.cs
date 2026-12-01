@@ -89,7 +89,14 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<DisplayTileViewModel> OffTiles { get; } = [];
 
+    /// <summary>Displays duplicating another one. They share that display's tile on the canvas.</summary>
+    public ObservableCollection<DisplayTileViewModel> MirrorTiles { get; } = [];
+
     public bool HasOffTiles => OffTiles.Count > 0;
+
+    public bool HasMirrorTiles => MirrorTiles.Count > 0;
+
+    public bool HasStrip => HasOffTiles || HasMirrorTiles;
 
     public MonitorControlsViewModel MonitorControls { get; }
 
@@ -237,6 +244,23 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
     {
         get => _hotkeyProblem;
         private set => SetProperty(ref _hotkeyProblem, value);
+    }
+
+    /// <summary>Switch to this profile by itself when all of its displays are plugged in.</summary>
+    public bool AutoSwitch
+    {
+        get => _profile?.AutoSwitch ?? false;
+        set
+        {
+            if (_profile is null || value == _profile.AutoSwitch)
+            {
+                return;
+            }
+
+            _profile = _profile with { AutoSwitch = value };
+            OnPropertyChanged();
+            SaveProfile();
+        }
     }
 
     public IReadOnlyList<AudioChoice> AudioChoices
@@ -477,10 +501,12 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
     private DisplayTileViewModel MakeTile(DisplayKey key, string name, ConnectorKind connector, ProfileDisplay? entry, DisplayInfo? present, bool inProfile)
     {
         var tile = new DisplayTileViewModel(key, name, connector, allowLeave: IsProfile || present is not { IsActive: true }) { InProfile = inProfile };
-        tile.Load(entry, present, MemoryFor(present?.Key.DevicePath ?? key.DevicePath));
+        var liveMirror = IsLive && present is not null ? _host.Snapshot.MirrorSourceOf(present)?.Key : null;
+        tile.Load(entry, present, MemoryFor(present?.Key.DevicePath ?? key.DevicePath), liveMirror);
         tile.Edited += OnEdited;
         tile.EnabledChanged += OnEnabledChanged;
         tile.BecamePrimary += OnBecamePrimary;
+        tile.MirrorChanged += OnMirrorChanged;
         return tile;
     }
 
@@ -489,6 +515,7 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
         tile.Edited -= OnEdited;
         tile.EnabledChanged -= OnEnabledChanged;
         tile.BecamePrimary -= OnBecamePrimary;
+        tile.MirrorChanged -= OnMirrorChanged;
     }
 
     private DisplayMemory? MemoryFor(string devicePath) =>
@@ -519,6 +546,7 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(Icon));
         OnPropertyChanged(nameof(IconGlyph));
         OnPropertyChanged(nameof(Hotkey));
+        OnPropertyChanged(nameof(AutoSwitch));
         UpdateHotkeyProblem();
     }
 
@@ -531,7 +559,7 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (sender is DisplayTileViewModel { Enabled: true })
+        if (sender is DisplayTileViewModel { Enabled: true, IsMirror: false })
         {
             TidyLayout();
             Fit(_viewWidth, _viewHeight);
@@ -559,6 +587,8 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
         var others = CanvasTiles.Where(t => t != tile).ToList();
         if (tile.Enabled)
         {
+            // Turning a display on gives it its own space; it can be made a duplicate after.
+            tile.SetMirror(null);
             var rect = tile.DesktopRect;
             var spot = LayoutMath.RightOf(others.Select(t => t.DesktopRect), rect.Width, rect.Height);
             tile.MoveTo(spot.X, spot.Y, userEdit: false);
@@ -577,6 +607,35 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
         Fit(_viewWidth, _viewHeight);
     }
 
+    private void OnMirrorChanged(object? sender, EventArgs e)
+    {
+        if (sender is not DisplayTileViewModel tile)
+        {
+            return;
+        }
+
+        tile.InProfile = true;
+        if (tile.IsMirror)
+        {
+            // A duplicate can't be the main display; hand the role to the display it copies.
+            if (tile.Primary)
+            {
+                tile.ClearPrimary();
+                Tiles.FirstOrDefault(t => t.Key == tile.MirrorOf)?.ForcePrimary();
+            }
+        }
+        else
+        {
+            var rect = tile.DesktopRect;
+            var spot = LayoutMath.RightOf(CanvasTiles.Where(t => t != tile).Select(t => t.DesktopRect), rect.Width, rect.Height);
+            tile.MoveTo(spot.X, spot.Y, userEdit: false);
+        }
+
+        Regroup();
+        TidyLayout();
+        Fit(_viewWidth, _viewHeight);
+    }
+
     private void OnBecamePrimary(object? sender, EventArgs e)
     {
         foreach (var tile in Tiles.Where(t => t != sender && t.Primary))
@@ -585,25 +644,63 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Splits tiles into the canvas (on) and the strip below it (off), and numbers them.</summary>
+    /// <summary>
+    /// Splits tiles into the canvas (own space), duplicates and displays that are off, numbers
+    /// them and works out what each one can duplicate.
+    /// </summary>
     private void Regroup()
     {
-        var on = Tiles.Where(t => t.Enabled).OrderBy(t => t.X).ThenBy(t => t.Y).ToList();
+        // A duplicate needs the display it copies to be on with its own space. If that's gone,
+        // it gets its own space back, next to the others.
+        foreach (var tile in Tiles.Where(t => t.Enabled && t.IsMirror).ToList())
+        {
+            var main = Tiles.FirstOrDefault(t => t.Key == tile.MirrorOf);
+            if (main is null || !main.Enabled || main.IsMirror || main == tile)
+            {
+                tile.SetMirror(null);
+                var rect = tile.DesktopRect;
+                var spot = LayoutMath.RightOf(Tiles.Where(t => t != tile && t.Enabled && !t.IsMirror).Select(t => t.DesktopRect), rect.Width, rect.Height);
+                tile.MoveTo(spot.X, spot.Y, userEdit: false);
+            }
+        }
+
+        var on = Tiles.Where(t => t.Enabled && !t.IsMirror).OrderBy(t => t.X).ThenBy(t => t.Y).ToList();
+        var mirrors = Tiles.Where(t => t.Enabled && t.IsMirror).ToList();
         var off = Tiles.Where(t => !t.Enabled).ToList();
 
         Sync(CanvasTiles, on);
+        Sync(MirrorTiles, mirrors);
         Sync(OffTiles, off);
         OnPropertyChanged(nameof(HasOffTiles));
+        OnPropertyChanged(nameof(HasMirrorTiles));
+        OnPropertyChanged(nameof(HasStrip));
 
         var number = 1;
-        foreach (var tile in on.Concat(off))
+        foreach (var tile in on.Concat(mirrors).Concat(off))
         {
+            tile.NumberText = "";
             tile.Number = number++;
         }
 
         foreach (var tile in Tiles)
         {
-            tile.CanDisable = !(tile.Enabled && on.Count == 1);
+            var copies = mirrors.Where(m => m.MirrorOf == tile.Key).ToList();
+            tile.NumberText = string.Join(" | ", new[] { tile.Number }.Concat(copies.Select(c => c.Number)));
+            tile.AlsoOnText = copies.Count > 0 ? "Also on " + string.Join(", ", copies.Select(c => c.Name)) : "";
+            tile.MirrorText = tile.IsMirror && Tiles.FirstOrDefault(t => t.Key == tile.MirrorOf) is { } main
+                ? $"Same as {main.Number}"
+                : tile.StatusText;
+
+            // Only displays with their own space can be copied, and a display others copy can't
+            // become a copy itself.
+            var choices = new List<MirrorChoice> { MirrorChoice.Extend };
+            if (copies.Count == 0)
+            {
+                choices.AddRange(on.Where(t => t != tile).Select(t => new MirrorChoice(t.Key, t.Name)));
+            }
+
+            tile.MirrorChoices = choices;
+            tile.CanDisable = !(tile.Enabled && !tile.IsMirror && on.Count == 1);
         }
 
         if (on.Count > 0 && !on.Any(t => t.Primary))

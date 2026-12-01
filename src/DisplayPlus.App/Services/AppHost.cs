@@ -22,6 +22,13 @@ internal sealed class AppHost
     private readonly DispatcherTimer _saveTimer;
     private readonly SemaphoreSlim _applyGate = new(1, 1);
 
+    // Which displays were plugged in at the last refresh, for automatic switching.
+    private string? _connected;
+
+    // Some displays drop off and come back while they're being switched. Ignore plug events for a
+    // few seconds after a switch so that can't set off another one.
+    private DateTime _quietUntil;
+
     public AppHost(IDisplaySystem displays, IAudioSystem audio, IMonitorControl monitors, string settingsPath, bool isDemo)
     {
         Displays = displays;
@@ -126,7 +133,28 @@ internal sealed class AppHost
             }
         });
 
+        var connected = AutoSwitch.Connected(Snapshot);
+        var plugged = _connected is not null && connected != _connected;
+        _connected = connected;
+
         SnapshotChanged?.Invoke();
+
+        if (plugged && !IsApplying && DateTime.UtcNow >= _quietUntil)
+        {
+            await SwitchAutomaticallyAsync();
+        }
+    }
+
+    /// <summary>Displays were plugged in or unplugged. Switch to the best automatic profile, if any.</summary>
+    private async Task SwitchAutomaticallyAsync()
+    {
+        var profile = AutoSwitch.Pick(Settings.Profiles, Snapshot);
+        if (profile is null || ProfileChecks.IsActive(profile, Snapshot))
+        {
+            return;
+        }
+
+        await ApplyProfileAsync(profile, fromShortcut: true);
     }
 
     /// <summary>Plans and applies a profile, then switches sound if the profile says to.</summary>
@@ -193,6 +221,7 @@ internal sealed class AppHost
         finally
         {
             IsApplying = false;
+            _quietUntil = DateTime.UtcNow.AddSeconds(8);
             _applyGate.Release();
         }
     }

@@ -99,7 +99,7 @@ public sealed class DemoHardware : IDisplaySystem, IAudioSystem, IMonitorControl
 
         lock (_lock)
         {
-            var changed = false;
+            var changed = plan.GroupsDiffer();
             foreach (var target in plan.Targets)
             {
                 if (!_state.TryGetValue(target.Display.Key.DevicePath, out var state))
@@ -110,6 +110,7 @@ public sealed class DemoHardware : IDisplaySystem, IAudioSystem, IMonitorControl
                 changed |= target.ChangesAnything(target.Display);
                 state.Active = target.Enabled;
                 state.Primary = target.Primary;
+                state.MirrorOf = target.Enabled ? target.MirrorOf?.Key.DevicePath : null;
                 if (target.Enabled)
                 {
                     state.Mode = target.Mode ?? state.Mode;
@@ -226,10 +227,11 @@ public sealed class DemoHardware : IDisplaySystem, IAudioSystem, IMonitorControl
             Name = "AOC Q27G4SDR",
             Connector = ConnectorKind.DisplayPort,
             SystemId = "demo:1",
-            SourceName = s.Active ? @"\\.\DISPLAY1" : null,
+            SourceName = s.Active ? (s.MirrorOf is null ? @"\\.\DISPLAY1" : @"\\.\DISPLAY2") : null,
+            SourceKey = SourceKeyOf(MonitorKey.DevicePath, s),
             IsActive = s.Active,
-            IsPrimary = s.Active && s.Primary,
-            Position = s.Active ? s.Position : default,
+            IsPrimary = s.Active && s.Primary && s.MirrorOf is null,
+            Position = !s.Active ? default : s.MirrorOf is { } m ? _state[m].Position : s.Position,
             CurrentMode = s.Active ? s.Mode : null,
             Rotation = s.Active ? s.Rotation : Rotation.None,
             Modes = modes.Order().ToList(),
@@ -262,10 +264,11 @@ public sealed class DemoHardware : IDisplaySystem, IAudioSystem, IMonitorControl
             Name = "LG TV SSCR2",
             Connector = ConnectorKind.Hdmi,
             SystemId = "demo:2",
-            SourceName = s.Active ? @"\\.\DISPLAY2" : null,
+            SourceName = s.Active ? (s.MirrorOf is null ? @"\\.\DISPLAY2" : @"\\.\DISPLAY1") : null,
+            SourceKey = SourceKeyOf(TvKey.DevicePath, s),
             IsActive = s.Active,
-            IsPrimary = s.Active && s.Primary,
-            Position = s.Active ? s.Position : default,
+            IsPrimary = s.Active && s.Primary && s.MirrorOf is null,
+            Position = !s.Active ? default : s.MirrorOf is { } m ? _state[m].Position : s.Position,
             CurrentMode = s.Active ? s.Mode : null,
             Rotation = s.Active ? s.Rotation : Rotation.None,
 
@@ -292,5 +295,10 @@ public sealed class DemoHardware : IDisplaySystem, IAudioSystem, IMonitorControl
         public int Scale { get; set; }
 
         public bool Hdr { get; set; }
+
+        public string? MirrorOf { get; set; }
     }
+
+    private string? SourceKeyOf(string devicePath, State state) =>
+        !state.Active ? null : state.MirrorOf is { } main ? $"demo-source:{main}" : $"demo-source:{devicePath}";
 }

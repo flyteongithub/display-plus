@@ -12,22 +12,30 @@ public static class ProfileFactory
     {
         Name = name,
         Icon = icon ?? GuessIcon(snapshot.Active.ToList()),
-        Displays = snapshot.Displays.Select(CaptureDisplay).ToList(),
+        Displays = snapshot.Displays.Select(d => CaptureDisplay(d, snapshot)).ToList(),
     };
 
-    public static ProfileDisplay CaptureDisplay(DisplayInfo display) => display.IsActive
-        ? new ProfileDisplay
+    public static ProfileDisplay CaptureDisplay(DisplayInfo display, DisplaySnapshot snapshot)
+    {
+        if (!display.IsActive)
+        {
+            return new ProfileDisplay { Display = display.Key, Enabled = false };
+        }
+
+        var mirrorOf = snapshot.MirrorSourceOf(display);
+        return new ProfileDisplay
         {
             Display = display.Key,
             Enabled = true,
-            Primary = display.IsPrimary,
+            Primary = display.IsPrimary && mirrorOf is null,
             Mode = display.CurrentMode,
             Rotation = display.Rotation,
             Position = display.Position,
-            ScalePercent = display.Scale?.CurrentPercent,
+            ScalePercent = mirrorOf is null ? display.Scale?.CurrentPercent : null,
             Hdr = display.Hdr is { Supported: true } hdr ? hdr.Enabled : null,
-        }
-        : new ProfileDisplay { Display = display.Key, Enabled = false };
+            MirrorOf = mirrorOf?.Key,
+        };
+    }
 
     /// <summary>
     /// Ready-made profiles for a first run: one per display on its own, plus everything on.
@@ -83,9 +91,36 @@ public static class ProfileFactory
         {
             Name = displays.Count == 2 ? "Both" : "All displays",
             Icon = ProfileIcon.Both,
-            Hotkey = new Hotkey(HotkeyModifiers.Control | HotkeyModifiers.Alt, key),
+            Hotkey = new Hotkey(HotkeyModifiers.Control | HotkeyModifiers.Alt, key++),
             Displays = all,
         });
+
+        // With two displays, the same picture on both, like Win+P's Duplicate. The main display
+        // (or the first one) is the one that's copied.
+        if (displays.Count == 2)
+        {
+            var main = displays.FirstOrDefault(d => d.IsPrimary) ?? displays[0];
+            var copy = displays.First(d => d != main);
+            profiles.Add(new Profile
+            {
+                Name = "Duplicate",
+                Icon = ProfileIcon.Projector,
+                Hotkey = new Hotkey(HotkeyModifiers.Control | HotkeyModifiers.Alt, key),
+                Displays =
+                [
+                    new ProfileDisplay
+                    {
+                        Display = main.Key,
+                        Enabled = true,
+                        Primary = true,
+                        Mode = main.CurrentMode ?? ModePicker.Best(main),
+                        Rotation = main.IsActive ? main.Rotation : Rotation.None,
+                        Position = PixelPoint.Origin,
+                    },
+                    new ProfileDisplay { Display = copy.Key, Enabled = true, MirrorOf = main.Key },
+                ],
+            });
+        }
 
         return profiles;
     }

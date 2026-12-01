@@ -40,6 +40,11 @@ public sealed class DisplayTileViewModel : ObservableObject
     private bool _loading;
     private bool _inProfile = true;
     private bool _hdrKnown;
+    private DisplayKey? _mirrorOf;
+    private IReadOnlyList<MirrorChoice> _mirrorChoices = [];
+    private string _numberText = "";
+    private string _alsoOnText = "";
+    private string _mirrorText = "";
 
     public DisplayTileViewModel(DisplayKey key, string name, ConnectorKind connector, bool allowLeave)
     {
@@ -73,6 +78,9 @@ public sealed class DisplayTileViewModel : ObservableObject
 
     /// <summary>Raised when this tile becomes the main display, so the editor can clear the others.</summary>
     public event EventHandler? BecamePrimary;
+
+    /// <summary>Raised when the tile starts or stops duplicating another display.</summary>
+    public event EventHandler? MirrorChanged;
 
     /// <summary>The display as Windows sees it right now. Null when it isn't connected.</summary>
     public DisplayInfo? Present
@@ -110,7 +118,14 @@ public sealed class DisplayTileViewModel : ObservableObject
     public int Number
     {
         get => _number;
-        set => SetProperty(ref _number, value);
+        set
+        {
+            SetProperty(ref _number, value);
+            if (string.IsNullOrEmpty(NumberText))
+            {
+                NumberText = value.ToString();
+            }
+        }
     }
 
     public bool Enabled
@@ -155,9 +170,81 @@ public sealed class DisplayTileViewModel : ObservableObject
     public bool CanToggle => !Enabled || CanDisable;
 
     /// <summary>The main display switch only works on displays that are on and aren't main already.</summary>
-    public bool CanMakePrimary => Enabled && !Primary;
+    public bool CanMakePrimary => Enabled && !Primary && !IsMirror;
 
-    public bool CanEditMode => Enabled;
+    /// <summary>Resolution and friends belong to the display being copied when this one is a duplicate.</summary>
+    public bool CanEditMode => Enabled && !IsMirror;
+
+    /// <summary>The display this one shows the same picture as, or null for its own space.</summary>
+    public DisplayKey? MirrorOf => _mirrorOf;
+
+    public bool IsMirror => _mirrorOf is not null;
+
+    /// <summary>Set by the editor: its own space, or any other display that has its own space.</summary>
+    public IReadOnlyList<MirrorChoice> MirrorChoices
+    {
+        get => _mirrorChoices;
+        set
+        {
+            SetProperty(ref _mirrorChoices, value);
+            OnPropertyChanged(nameof(SelectedMirror));
+            OnPropertyChanged(nameof(HasMirrorChoices));
+        }
+    }
+
+    public bool HasMirrorChoices => MirrorChoices.Count > 1;
+
+    public MirrorChoice? SelectedMirror
+    {
+        get => MirrorChoices.FirstOrDefault(c => c.Key == _mirrorOf) ?? MirrorChoices.FirstOrDefault();
+        set
+        {
+            if (value is null || value.Key == _mirrorOf)
+            {
+                return;
+            }
+
+            SetMirror(value.Key);
+            if (!_loading)
+            {
+                MirrorChanged?.Invoke(this, EventArgs.Empty);
+                Edited?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    /// <summary>What the tile shows as its number: "1", or "1 | 2" when others duplicate it.</summary>
+    public string NumberText
+    {
+        get => _numberText;
+        set => SetProperty(ref _numberText, value);
+    }
+
+    /// <summary>"Also on LG TV" under the name of a display others duplicate.</summary>
+    public string AlsoOnText
+    {
+        get => _alsoOnText;
+        set => SetProperty(ref _alsoOnText, value);
+    }
+
+    /// <summary>"Same as AOC Q27G4SDR" for a duplicate.</summary>
+    public string MirrorText
+    {
+        get => _mirrorText;
+        set => SetProperty(ref _mirrorText, value);
+    }
+
+    /// <summary>Used by the editor when the display a duplicate copies goes away.</summary>
+    public void SetMirror(DisplayKey? key)
+    {
+        _mirrorOf = key;
+        OnPropertyChanged(nameof(MirrorOf));
+        OnPropertyChanged(nameof(IsMirror));
+        OnPropertyChanged(nameof(SelectedMirror));
+        OnPropertyChanged(nameof(CanEditMode));
+        OnPropertyChanged(nameof(CanMakePrimary));
+        OnPropertyChanged(nameof(StatusText));
+    }
 
     public bool Primary
     {
@@ -212,6 +299,7 @@ public sealed class DisplayTileViewModel : ObservableObject
             _hdrKnown = true;
             OnPropertyChanged();
             OnPropertyChanged(nameof(SelectedHdr));
+            OnPropertyChanged(nameof(HdrStateText));
             if (changed && !_loading)
             {
                 Edited?.Invoke(this, EventArgs.Empty);
@@ -231,6 +319,8 @@ public sealed class DisplayTileViewModel : ObservableObject
             }
         }
     }
+
+    public string HdrStateText => _hdr ? "On" : "Off";
 
     /// <summary>A plain on/off switch while the real HDR state is known.</summary>
     public bool ShowHdrToggle => HdrSupported && !AllowLeave;
@@ -363,6 +453,7 @@ public sealed class DisplayTileViewModel : ObservableObject
         !IsConnected ? "Not connected"
         : !InProfile ? "Not in this profile"
         : !Enabled ? "Off"
+        : IsMirror ? "Duplicate"
         : Primary ? "Main display"
         : "On";
 
@@ -451,7 +542,7 @@ public sealed class DisplayTileViewModel : ObservableObject
     }
 
     /// <summary>Fills the tile from a profile entry, falling back to what the display is doing now.</summary>
-    public void Load(ProfileDisplay? entry, DisplayInfo? present, DisplayMemory? memory)
+    public void Load(ProfileDisplay? entry, DisplayInfo? present, DisplayMemory? memory, DisplayKey? liveMirrorOf = null)
     {
         _loading = true;
         try
@@ -477,6 +568,7 @@ public sealed class DisplayTileViewModel : ObservableObject
             _hdr = entry?.Hdr ?? (known ? present!.Hdr?.Enabled : null) ?? false;
 
             Enabled = entry?.Enabled ?? present?.IsActive ?? false;
+            _mirrorOf = Enabled ? entry?.MirrorOf ?? liveMirrorOf : null;
             _primary = Enabled && (entry?.Primary ?? present?.IsPrimary ?? false);
 
             UpdateRefreshRates();
@@ -517,6 +609,7 @@ public sealed class DisplayTileViewModel : ObservableObject
         Position = new PixelPoint(_x, _y),
         ScalePercent = _scalePercent,
         Hdr = HdrSupported && _hdrKnown ? _hdr : null,
+        MirrorOf = Enabled ? _mirrorOf : null,
     };
 
     private void SetOptions(DisplayInfo? present, DisplayMemory? memory)
@@ -600,6 +693,7 @@ public sealed class DisplayTileViewModel : ObservableObject
         OnPropertyChanged(nameof(Primary));
         OnPropertyChanged(nameof(Hdr));
         OnPropertyChanged(nameof(SelectedHdr));
+        OnPropertyChanged(nameof(HdrStateText));
         OnPropertyChanged(nameof(SelectedScale));
         OnPropertyChanged(nameof(X));
         OnPropertyChanged(nameof(Y));
@@ -607,6 +701,9 @@ public sealed class DisplayTileViewModel : ObservableObject
         OnPropertyChanged(nameof(CanEditMode));
         OnPropertyChanged(nameof(CanMakePrimary));
         OnPropertyChanged(nameof(CanToggle));
+        OnPropertyChanged(nameof(MirrorOf));
+        OnPropertyChanged(nameof(IsMirror));
+        OnPropertyChanged(nameof(SelectedMirror));
         ModeChanged();
     }
 }

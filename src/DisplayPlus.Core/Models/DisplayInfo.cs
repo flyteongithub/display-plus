@@ -72,6 +72,12 @@ public sealed record DisplayInfo
     /// <summary>GDI name like \\.\DISPLAY1 while the display is on.</summary>
     public string? SourceName { get; init; }
 
+    /// <summary>
+    /// Opaque name of the picture the display shows while on. Displays with the same key are
+    /// duplicating each other.
+    /// </summary>
+    public string? SourceKey { get; init; }
+
     /// <summary>Part of the desktop (on), as opposed to connected but turned off.</summary>
     public bool IsActive { get; init; }
 
@@ -130,4 +136,26 @@ public sealed record DisplaySnapshot(IReadOnlyList<DisplayInfo> Displays)
 
     public DisplayInfo? Find(string devicePath) =>
         Displays.FirstOrDefault(d => string.Equals(d.Key.DevicePath, devicePath, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Displays that are on, grouped by the picture they show. A display on its own is a group of
+    /// one. In a group of duplicates the main member comes first: the main display if it's in the
+    /// group, otherwise the first in the list.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<DisplayInfo>> Groups =>
+        Active.GroupBy(d => d.SourceKey ?? d.SystemId)
+            .Select(g => (IReadOnlyList<DisplayInfo>)g.OrderByDescending(d => d.IsPrimary).ToList())
+            .ToList();
+
+    /// <summary>The display this one is duplicating, or null if it has its own picture.</summary>
+    public DisplayInfo? MirrorSourceOf(DisplayInfo display)
+    {
+        if (!display.IsActive)
+        {
+            return null;
+        }
+
+        var group = Groups.FirstOrDefault(g => g.Contains(display));
+        return group is { Count: > 1 } && group[0] != display ? group[0] : null;
+    }
 }

@@ -26,6 +26,7 @@ internal static class TestDisplays
         Name = "AOC Q27G4SDR",
         Connector = ConnectorKind.DisplayPort,
         SystemId = "m",
+        SourceKey = active ? "source-m" : null,
         IsActive = active,
         IsPrimary = active && primary,
         Position = active ? new PixelPoint(x, y) : default,
@@ -36,12 +37,13 @@ internal static class TestDisplays
         Hdr = active ? new HdrInfo(true, false) : null,
     };
 
-    public static DisplayInfo Tv(bool active = false, bool primary = false, int x = 2560, int y = 0) => new()
+    public static DisplayInfo Tv(bool active = false, bool primary = false, int x = 2560, int y = 0, bool duplicatingMonitor = false) => new()
     {
         Key = TvKey,
         Name = "LG TV SSCR2",
         Connector = ConnectorKind.Hdmi,
         SystemId = "t",
+        SourceKey = !active ? null : duplicatingMonitor ? "source-m" : "source-t",
         IsActive = active,
         IsPrimary = active && primary,
         Position = active ? new PixelPoint(x, y) : default,
@@ -58,6 +60,7 @@ internal static class TestDisplays
         Name = "AOC 2367",
         Connector = ConnectorKind.Hdmi,
         SystemId = "s",
+        SourceKey = active ? "source-s" : null,
         IsActive = active,
         Position = active ? new PixelPoint(x, y) : default,
         CurrentMode = active ? new DisplayMode(1920, 1080, 60) : null,

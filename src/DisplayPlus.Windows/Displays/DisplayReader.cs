@@ -10,6 +10,8 @@ internal static class DisplayReader
 {
     public static string SystemIdOf(in DISPLAYCONFIG_PATH_TARGET_INFO target) => $"{target.adapterId}:{target.id}";
 
+    public static string SourceKeyOf(in DISPLAYCONFIG_PATH_SOURCE_INFO source) => $"{source.adapterId}:{source.id}";
+
     public static DisplaySnapshot Read()
     {
         var (allPaths, _) = Ccd.Query(Ccd.QDC_ALL_PATHS);
@@ -46,6 +48,21 @@ internal static class DisplayReader
             .Where(d => d.IsActive).OrderBy(d => d.Position.X).ThenBy(d => d.Position.Y)
             .Concat(displays.Where(d => !d.IsActive).OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
             .ToList();
+
+        // Duplicates all sit at the main display's 0,0. Only one of them is the main display.
+        var seenPrimary = false;
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (ordered[i].IsPrimary)
+            {
+                if (seenPrimary)
+                {
+                    ordered[i] = ordered[i] with { IsPrimary = false };
+                }
+
+                seenPrimary = true;
+            }
+        }
 
         return new DisplaySnapshot(ordered);
     }
@@ -159,6 +176,7 @@ internal static class DisplayReader
         return display with
         {
             SourceName = source,
+            SourceKey = SourceKeyOf(path.sourceInfo),
             IsActive = true,
             IsPrimary = position == PixelPoint.Origin,
             Position = position,

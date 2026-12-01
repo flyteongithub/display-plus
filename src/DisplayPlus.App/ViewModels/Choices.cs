@@ -37,6 +37,16 @@ public sealed record ScaleChoice(int? Percent, bool IsRecommended)
     public override string ToString() => Label;
 }
 
+/// <summary>Its own space on the desktop (null) or the same picture as another display.</summary>
+public sealed record MirrorChoice(DisplayKey? Key, string Name)
+{
+    public static readonly MirrorChoice Extend = new(null, "");
+
+    public string Label => Key is null ? "Its own space (extend)" : $"Same as {Name} (duplicate)";
+
+    public override string ToString() => Label;
+}
+
 /// <summary>HDR on, off, or null for "leave it as it is".</summary>
 public sealed record HdrChoice(bool? On)
 {

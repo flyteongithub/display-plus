@@ -80,6 +80,13 @@ internal static class UiSnapshot
         await Settle(main);
         await SaveAt(main, 1200, 800, Path.Combine(folder, $"both-{suffix}.png"));
 
+        // Duplicate, to check the grouped tile.
+        var duplicate = host.Settings.Profiles.First(p => p.Name == "Duplicate");
+        await host.ApplyProfileAsync(duplicate, fromShortcut: false);
+        main.ViewModel.SelectedItem = main.ViewModel.Live;
+        await Settle(main);
+        await SaveAt(main, 1200, 800, Path.Combine(folder, $"duplicate-{suffix}.png"));
+
         main.ViewModel.OpenSettings();
         await Settle(main);
         await SaveAt(main, 1200, 800, Path.Combine(folder, $"settings-{suffix}.png"));

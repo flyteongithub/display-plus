@@ -104,9 +104,15 @@
                             </Button>
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel>
+                    <StackPanel Margin="0,0,24,0">
                         <TextBlock Text="Sound output" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                        <ComboBox ItemsSource="{Binding AudioChoices}" SelectedItem="{Binding SelectedAudio}" DisplayMemberPath="Label" Width="380" />
+                        <ComboBox ItemsSource="{Binding AudioChoices}" SelectedItem="{Binding SelectedAudio}" DisplayMemberPath="Label" Width="340" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Automatic" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoSwitch}" Margin="0,6,0,0"
+                                  Content="When its displays are plugged in"
+                                  ToolTip="Switch to this profile by itself when displays are plugged in or unplugged and all of this profile's displays are there. If several profiles fit, the one using the most displays wins." />
                     </StackPanel>
                 </WrapPanel>
 
@@ -147,10 +153,14 @@
                 <StackPanel>
                     <DockPanel Margin="0,0,0,14">
                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Enabled}"
-                                  IsEnabled="{Binding CanToggle}" Content="Use this display" />
+                                  IsEnabled="{Binding CanToggle}" Content="Use this display" Margin="20,0,0,0" />
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Primary}"
+                                  IsEnabled="{Binding CanMakePrimary}" ToolTipService.ShowOnDisabled="True"
+                                  Content="Main display" ToolTip="Where the taskbar's clock and new windows go. Turn it on for another display to move it there."
+                                  Visibility="{Binding Enabled, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" Style="{StaticResource Glyph}" FontSize="18" Margin="0,0,10,0" />
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" FontSize="16" TextTrimming="CharacterEllipsis" MaxWidth="260" />
+                            <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" FontSize="16" TextTrimming="CharacterEllipsis" MaxWidth="240" />
                             <Border Style="{StaticResource Chip}" Margin="10,0,0,0">
                                 <TextBlock Text="{Binding ConnectorText}" FontSize="11" />
                             </Border>
@@ -163,39 +173,44 @@
                     <Grid IsEnabled="{Binding Enabled}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
                             <TextBlock Text="Resolution" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding SelectedResolution}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
                         </StackPanel>
-                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
                             <TextBlock Text="Refresh rate" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding RefreshRates}" SelectedItem="{Binding SelectedRefresh}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
                         </StackPanel>
-
-                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+                        <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
                             <TextBlock Text="Orientation" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding Rotations}" SelectedItem="{Binding SelectedRotation}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
                         </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12" Visibility="{Binding HasScales, Converter={StaticResource BoolToVisibility}}">
+
+                        <StackPanel Grid.Row="1" Grid.Column="0" IsEnabled="{Binding CanEditMode}"
+                                    Visibility="{Binding HasScales, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="Scale" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding Scales}" SelectedItem="{Binding SelectedScale}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
                         </StackPanel>
-
-                        <CheckBox Grid.Row="2" Grid.Column="0" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Primary}" Margin="0,4,0,0"
-                                  IsEnabled="{Binding CanMakePrimary}" ToolTipService.ShowOnDisabled="True"
-                                  Content="Main display" ToolTip="Where the taskbar's clock and new windows go. Turn it on for another display to move it there." />
-                        <CheckBox Grid.Row="2" Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Hdr}" Margin="0,4,0,0"
-                                  Content="HDR" Visibility="{Binding ShowHdrToggle, Converter={StaticResource BoolToVisibility}}" />
-                        <StackPanel Grid.Row="2" Grid.Column="2" Visibility="{Binding ShowHdrChoice, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Grid.Row="1" Grid.Column="2" Visibility="{Binding HasMirrorChoices, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Show" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                            <ComboBox ItemsSource="{Binding MirrorChoices}" SelectedItem="{Binding SelectedMirror}" DisplayMemberPath="Label" HorizontalAlignment="Stretch"
+                                      ToolTip="Its own space extends the desktop. Same as another display shows that display's picture (duplicate)." />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="4" Visibility="{Binding ShowHdrToggle, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="HDR" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Hdr}" Content="{Binding HdrStateText}" Margin="0,6,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="4" Visibility="{Binding ShowHdrChoice, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="HDR" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
                             <ComboBox ItemsSource="{Binding HdrChoices}" SelectedItem="{Binding SelectedHdr}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
                         </StackPanel>

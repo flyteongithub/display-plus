@@ -42,9 +42,10 @@ public static class ProfilePlanner
         var drafts = new List<Draft>(present.Count);
         for (var i = 0; i < present.Count; i++)
         {
-            drafts.Add(wanted[i] is { } entry ? FromProfile(present[i], entry, issues) : Unchanged(present[i]));
+            drafts.Add(wanted[i] is { } entry ? FromProfile(present[i], entry, issues) : Unchanged(present[i], snapshot));
         }
 
+        ResolveMirrors(drafts, snapshot, issues);
         var enabled = drafts.Where(d => d.Enabled).ToList();
         if (enabled.Count == 0)
         {
@@ -61,8 +62,15 @@ public static class ProfilePlanner
             };
         }
 
-        ChoosePrimary(enabled, profile, issues);
-        var positions = Arrange(enabled, issues);
+        // Duplicates borrow their picture from another display, so they take no part in choosing
+        // the main display or in the layout. They sit where the display they copy sits.
+        var own = enabled.Where(d => d.Mirror is null).ToList();
+        ChoosePrimary(own, profile, issues);
+        var positions = Arrange(own, issues);
+        foreach (var mirror in enabled.Where(d => d.Mirror is not null))
+        {
+            positions[mirror] = positions[mirror.Mirror!];
+        }
 
         var targets = drafts
             .Select(d => d.Enabled ? d.ToTarget(positions[d]) : d.ToTarget(d.Display.Position))
@@ -83,6 +91,7 @@ public static class ProfilePlanner
         {
             Enabled = entry.Enabled,
             WantsPrimary = entry.Primary,
+            WantsMirrorOf = entry.Enabled ? entry.MirrorOf : null,
         };
 
         if (!entry.Enabled)
@@ -135,14 +144,45 @@ public static class ProfilePlanner
     }
 
     /// <summary>A display the profile doesn't mention keeps doing whatever it's doing.</summary>
-    private static Draft Unchanged(DisplayInfo display) => new(display)
+    private static Draft Unchanged(DisplayInfo display, DisplaySnapshot snapshot) => new(display)
     {
         Enabled = display.IsActive,
         WantsPrimary = display.IsPrimary,
+        WantsMirrorOf = snapshot.MirrorSourceOf(display)?.Key,
         Mode = display.CurrentMode,
         Rotation = display.Rotation,
         RequestedPosition = display.IsActive ? display.Position : null,
     };
+
+    /// <summary>
+    /// Links each duplicate to the display it copies. That display has to be on and have its own
+    /// picture; duplicates of duplicates aren't a thing. Anything that can't be linked gets its
+    /// own space instead, with a warning.
+    /// </summary>
+    private static void ResolveMirrors(List<Draft> drafts, DisplaySnapshot snapshot, List<PlanIssue> issues)
+    {
+        foreach (var draft in drafts.Where(d => d.Enabled && d.WantsMirrorOf is not null))
+        {
+            var key = draft.WantsMirrorOf!;
+            var target = DisplayMatcher.Find(key, snapshot);
+            var main = target is null ? null : drafts.FirstOrDefault(d => d.Display == target);
+            if (main is null || main == draft || !main.Enabled || main.WantsMirrorOf is not null)
+            {
+                var reason = main is null ? "isn't connected" : main.WantsMirrorOf is not null ? "is itself a duplicate" : "isn't on";
+                issues.Add(new PlanIssue(IssueSeverity.Warning, IssueCodes.MirrorUnavailable,
+                    $"{draft.Display.Name} can't duplicate {target?.Name ?? key.Name} because it {reason}, so it gets its own space."));
+                continue;
+            }
+
+            draft.Mirror = main;
+        }
+
+        foreach (var draft in drafts.Where(d => d.Mirror is not null))
+        {
+            draft.WantsPrimary = false;
+            draft.ScalePercent = null;
+        }
+    }
 
     private static void ChoosePrimary(List<Draft> enabled, Profile profile, List<PlanIssue> issues)
     {
@@ -210,7 +250,12 @@ public static class ProfilePlanner
 
         public bool Enabled { get; init; }
 
-        public bool WantsPrimary { get; init; }
+        public bool WantsPrimary { get; set; }
+
+        public DisplayKey? WantsMirrorOf { get; init; }
+
+        /// <summary>The display this one duplicates, once resolved.</summary>
+        public Draft? Mirror { get; set; }
 
         public bool Primary { get; set; }
 
@@ -252,6 +297,7 @@ public static class ProfilePlanner
             Position = position,
             ScalePercent = ScalePercent,
             Hdr = Hdr,
+            MirrorOf = Enabled ? Mirror?.Display : null,
         };
     }
 }

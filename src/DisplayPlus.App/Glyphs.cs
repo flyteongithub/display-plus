@@ -16,6 +16,7 @@ internal static class Glyphs
     public const string Moon = "\uE708";
     public const string Star = "\uE734";
     public const string StarFilled = "\uE735";
+    public const string Projector = "\uE95D";
 
     public const string Home = "\uE80F";
     public const string Add = "\uE710";
@@ -44,6 +45,7 @@ internal static class Glyphs
         ProfileIcon.Work => Work,
         ProfileIcon.Moon => Moon,
         ProfileIcon.Star => Star,
+        ProfileIcon.Projector => Projector,
         _ => Monitor,
     };
 
