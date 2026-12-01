@@ -13,8 +13,11 @@ public partial class MainWindow : Window
         InitializeComponent();
         _host = host;
 
-        // Don't open bigger than the screen on small laptops.
+        // Don't open bigger than the screen on small laptops. The minimum size gives way too, or it
+        // would win and push the bottom of the window off the screen. The pages scroll instead.
         var area = SystemParameters.WorkArea;
+        MinWidth = Math.Min(MinWidth, area.Width);
+        MinHeight = Math.Min(MinHeight, area.Height);
         Width = Math.Min(Width, area.Width * 0.94);
         Height = Math.Min(Height, area.Height * 0.94);
 

@@ -55,6 +55,7 @@ Display+ saves the whole setup, for any number of displays, as a profile and put
 **Switching**
 - Shortcuts work from anywhere, even with the window closed
 - Profiles can switch by themselves when displays are plugged in or unplugged, like docking a laptop. If several fit, the one using the most displays wins
+- Pick a startup profile and Display+ switches to it when Windows starts
 - A tray panel with every profile one click away plus a right-click menu
 - A small pop-up confirms each switch (you can turn it off)
 - `DisplayPlus.exe --apply "Desk"` switches and quits, for scripts, shortcuts and Stream Deck buttons
@@ -95,6 +96,7 @@ Display+ saves the whole setup, for any number of displays, as a profile and put
 - **Displays a profile doesn't know.** If you plug in something new, existing profiles leave it alone until you add it.
 - **Duplicates.** A duplicate shows the picture of the display it copies, at that display's resolution. Displays on different graphics cards can't share a picture, so a duplicate across cards gets its own space instead, with a note.
 - **Automatic switching.** It only reacts to displays being plugged in or unplugged, not to profiles you switch to yourself. It also waits a few seconds after any switch so a display that flickers off and on can't set it going again.
+- **Startup profile.** Set it on a profile's page (When Windows starts) or in Settings. It needs Start with Windows on. Displays can be slow to appear after you sign in, so Display+ waits up to 30 seconds for the profile's displays, then switches with whatever is there. If you switch to something else yourself in that time, your choice wins.
 
 ## What it can't do
 
@@ -109,6 +111,7 @@ Display+ saves the whole setup, for any number of displays, as a profile and put
 - [x] First preview release
 - [x] Duplicate (mirror) mode in profiles
 - [x] Switch profiles automatically when a display is plugged in
+- [x] A startup profile, switched to when Windows starts
 - [ ] Code signing, so the SmartScreen warning goes away (the release workflow is ready; it needs a certificate, see [PUBLISHING.md](docs/PUBLISHING.md))
 - [ ] winget package (the workflow is ready; it needs a token, see [PUBLISHING.md](docs/PUBLISHING.md))
 - [ ] Per-app profiles: switch when a game or app starts and back when it closes

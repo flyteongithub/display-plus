@@ -54,6 +54,10 @@ Windows duplicates displays by giving them one source between them. A snapshot r
 
 After every refresh `AppHost` compares a fingerprint of the connected displays (on or off) with the last one. When it changes, `AutoSwitch.Pick` chooses among profiles with automatic switching on whose displays are all connected, preferring the one that uses the most displays. Switching a profile never changes which displays are connected. Plug events are also ignored for a few seconds after any switch, so it can't loop.
 
+## Startup profile
+
+The Run key starts the app with `--tray`. When it does, `AppHost.SwitchAtStartupAsync` looks up `StartupSwitch.Pick` (a chosen profile that still exists, with start with Windows on). It refreshes every 2 seconds until `StartupSwitch.IsReady` (every display the profile turns on is connected) or 30 seconds pass, then applies, retrying failures until the deadline. Automatic switching is held off while it waits, and any other switch cancels it. It only shows the switch pop-up if the displays actually changed or the switch failed.
+
 ## Identity and matching
 
 A display is a `DisplayKey`: device path, EDID maker, product code, connector instance and the monitor's own name. `DisplayMatcher` scores pairs (same path beats same model on the same port, beats same model, beats same name) and pairs them greedily, so two identical monitors stay apart by path and a monitor moved to another port is still found.

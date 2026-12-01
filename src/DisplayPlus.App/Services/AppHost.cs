@@ -29,6 +29,9 @@ internal sealed class AppHost
     // few seconds after a switch so that can't set off another one.
     private DateTime _quietUntil;
 
+    // Set while waiting to switch to the startup profile. Anything else switching first cancels it.
+    private CancellationTokenSource? _startup;
+
     public AppHost(IDisplaySystem displays, IAudioSystem audio, IMonitorControl monitors, string settingsPath, bool isDemo)
     {
         Displays = displays;
@@ -139,7 +142,7 @@ internal sealed class AppHost
 
         SnapshotChanged?.Invoke();
 
-        if (plugged && !IsApplying && DateTime.UtcNow >= _quietUntil)
+        if (plugged && !IsApplying && _startup is null && DateTime.UtcNow >= _quietUntil)
         {
             await SwitchAutomaticallyAsync();
         }
@@ -157,12 +160,71 @@ internal sealed class AppHost
         await ApplyProfileAsync(profile, fromShortcut: true);
     }
 
+    /// <summary>
+    /// Started with Windows: switch to the startup profile, if one is picked. Waits a while for
+    /// its displays to turn up and gives up quietly if anything else switches displays first. Only
+    /// says something if it changed the displays or couldn't.
+    /// </summary>
+    public async Task SwitchAtStartupAsync()
+    {
+        if (StartupSwitch.Pick(Settings) is null)
+        {
+            return;
+        }
+
+        using var startup = new CancellationTokenSource();
+        _startup = startup;
+        var deadline = DateTime.UtcNow + StartupSwitch.Patience;
+        try
+        {
+            while (true)
+            {
+                // Look it up each time: it could be edited, deleted or unpicked while waiting.
+                if (StartupSwitch.Pick(Settings) is not { } profile)
+                {
+                    return;
+                }
+
+                await RefreshAsync();
+                var lastTry = DateTime.UtcNow >= deadline;
+                if (!startup.IsCancellationRequested && (lastTry || StartupSwitch.IsReady(profile, Snapshot)))
+                {
+                    var outcome = await ApplyProfileAsync(profile, fromShortcut: false, atStartup: true);
+                    if (startup.IsCancellationRequested)
+                    {
+                        return;
+                    }
+
+                    if (outcome.Succeeded || lastTry)
+                    {
+                        if (outcome.Changed || !outcome.Succeeded)
+                        {
+                            Switched?.Invoke(profile, outcome);
+                        }
+
+                        return;
+                    }
+                }
+
+                await Task.Delay(StartupSwitch.RetryEvery, startup.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Something else switched the displays first. That wins.
+        }
+        finally
+        {
+            _startup = null;
+        }
+    }
+
     /// <summary>Plans and applies a profile, then switches sound if the profile says to.</summary>
-    public async Task<ApplyOutcome> ApplyProfileAsync(Profile profile, bool fromShortcut)
+    public async Task<ApplyOutcome> ApplyProfileAsync(Profile profile, bool fromShortcut, bool atStartup = false)
     {
         await RefreshAsync();
         var plan = ProfilePlanner.Plan(profile, Snapshot);
-        var outcome = await ApplyAsync(plan, profile.Audio);
+        var outcome = await ApplyAsync(plan, profile.Audio, atStartup);
         if (outcome.Succeeded)
         {
             Settings.LastProfileId = profile.Id;
@@ -177,7 +239,7 @@ internal sealed class AppHost
         return outcome;
     }
 
-    public async Task<ApplyOutcome> ApplyAsync(ApplyPlan plan, AudioTarget? audio)
+    public async Task<ApplyOutcome> ApplyAsync(ApplyPlan plan, AudioTarget? audio, bool atStartup = false)
     {
         if (!plan.CanApply)
         {
@@ -190,6 +252,12 @@ internal sealed class AppHost
         }
 
         IsApplying = true;
+        if (!atStartup)
+        {
+            // Someone switched before the startup profile got its turn. Don't undo their choice.
+            _startup?.Cancel();
+        }
+
         try
         {
             var result = plan.IsAlreadyApplied ? ApplyResult.NothingToDo : await Displays.ApplyAsync(plan);
@@ -287,6 +355,12 @@ internal sealed class AppHost
     public void RemoveProfile(Guid id)
     {
         Settings.Profiles.RemoveAll(p => p.Id == id);
+        if (Settings.StartupProfileId == id)
+        {
+            Settings.StartupProfileId = null;
+            SettingsChanged?.Invoke();
+        }
+
         ProfilesUpdated();
     }
 
@@ -316,6 +390,26 @@ internal sealed class AppHost
     {
         ChangeSettings(s => s.StartWithWindows = enabled);
         SyncAutostart();
+    }
+
+    /// <summary>
+    /// Picks the profile to switch to when Windows starts, or none. Picking one turns on starting
+    /// with Windows too, since it does nothing otherwise.
+    /// </summary>
+    public void SetStartupProfile(Guid? id)
+    {
+        if (id is not null && !Settings.StartWithWindows)
+        {
+            ChangeSettings(s =>
+            {
+                s.StartupProfileId = id;
+                s.StartWithWindows = true;
+            });
+            SyncAutostart();
+            return;
+        }
+
+        ChangeSettings(s => s.StartupProfileId = id);
     }
 
     public void SaveSoon()

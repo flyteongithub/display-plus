@@ -4,7 +4,7 @@
         xmlns:vm="clr-namespace:DisplayPlus.App.ViewModels"
         xmlns:views="clr-namespace:DisplayPlus.App.Views"
         Title="Display+"
-        Width="1200" Height="800" MinWidth="980" MinHeight="640"
+        Width="1200" Height="800" MinWidth="980" MinHeight="500"
         WindowStartupLocation="CenterScreen"
         Icon="/Assets/DisplayPlus.ico">
 
@@ -33,6 +33,9 @@
                         <TextBlock Text="&#xE945;" Style="{StaticResource Glyph}" FontSize="11" Margin="6,1,0,0" Opacity="0.7"
                                    ToolTip="Switches by itself when its displays are plugged in."
                                    Visibility="{Binding IsAuto, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="&#xE7E8;" Style="{StaticResource Glyph}" FontSize="11" Margin="6,1,0,0" Opacity="0.7"
+                                   ToolTip="Switched to when Windows starts."
+                                   Visibility="{Binding IsStartup, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Visibility="{Binding HasHotkey, Converter={StaticResource BoolToVisibility}}" Margin="0,1,0,0">
                         <TextBlock Text="{Binding HotkeyText}" Style="{StaticResource CaptionText}" />

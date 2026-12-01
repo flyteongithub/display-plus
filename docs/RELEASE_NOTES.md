@@ -1,9 +1,7 @@
-Display+ 0.2.0 adds duplicate mode and automatic switching.
+Display+ 0.3.0 adds a startup profile and fixes scrolling in small windows.
 
-**Duplicate or extend, per display.** Any display can show the same picture as another, in a profile or straight away from the editor. Duplicates share one tile on the arrangement view, marked like "1 | 2". Two-display setups get a Duplicate starter profile on first run, so you have the same four choices as Win+P with every setting kept.
+**Startup profile.** Pick a profile to switch to when Windows starts, from its page (When Windows starts) or in Settings (Profile at startup). Displays can be slow to appear after you sign in, so Display+ waits up to 30 seconds for that profile's displays, then switches with whatever is there. If you switch to something else yourself in that time, your choice wins. Picking one turns on Start with Windows too.
 
-**Automatic switching.** Turn on "When its displays are plugged in" for a profile and Display+ switches to it by itself when displays are plugged in or unplugged and all of that profile's displays are there. If several profiles fit, the one using the most displays wins, like a desk profile over a laptop one when you dock.
+**Works in smaller windows.** The profile page now scrolls when the window is too short, with Apply always in reach at the bottom. Settings and the tray panel scroll too, and the window can be made shorter and never opens taller than the screen.
 
-**Leaves Windows' settings alone where it should.** Turning on a display that's off keeps Windows' own scaling and HDR for it unless you change them. Profiles can also say "Don't change" for HDR.
-
-**Getting it.** Download `win-x64` for almost any PC or `win-arm64` for ARM laptops. It's a single .exe, no install and no admin needed. It isn't code-signed yet, so Windows may warn you the first time: click More info, then Run anyway. A winget package is on its way.
+**Getting it.** Download `win-x64` for almost any PC or `win-arm64` for ARM laptops. It's a single .exe, no install and no admin needed. It isn't code-signed yet, so Windows may warn you the first time: click More info, then Run anyway.

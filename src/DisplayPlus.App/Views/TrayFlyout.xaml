@@ -30,40 +30,42 @@
                 </StackPanel>
             </DockPanel>
 
-            <!-- Profiles -->
-            <ItemsControl ItemsSource="{Binding Profiles}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:TrayProfile}">
-                        <Button Style="{StaticResource SubtleButton}" HorizontalContentAlignment="Stretch" Padding="8,7" Margin="0,1"
-                                Command="{Binding DataContext.ApplyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                CommandParameter="{Binding}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Border x:Name="IconTile" Width="32" Height="32" CornerRadius="6" Margin="0,0,12,0"
-                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                                    <TextBlock x:Name="IconGlyph" Text="{Binding Glyph}" Style="{StaticResource Glyph}" />
-                                </Border>
-                                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" Text="{Binding HotkeyText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                                <TextBlock x:Name="Check" Grid.Column="3" Text="&#xE73E;" Style="{StaticResource Glyph}" FontSize="13" Margin="10,0,4,0"
-                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Visibility="Hidden" />
-                            </Grid>
-                        </Button>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                <Setter TargetName="Check" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="IconTile" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                <Setter TargetName="IconGlyph" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- Profiles. A long list scrolls rather than running off the screen. -->
+            <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Profiles}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:TrayProfile}">
+                            <Button Style="{StaticResource SubtleButton}" HorizontalContentAlignment="Stretch" Padding="8,7" Margin="0,1"
+                                    Command="{Binding DataContext.ApplyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border x:Name="IconTile" Width="32" Height="32" CornerRadius="6" Margin="0,0,12,0"
+                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                        <TextBlock x:Name="IconGlyph" Text="{Binding Glyph}" Style="{StaticResource Glyph}" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding HotkeyText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    <TextBlock x:Name="Check" Grid.Column="3" Text="&#xE73E;" Style="{StaticResource Glyph}" FontSize="13" Margin="10,0,4,0"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Visibility="Hidden" />
+                                </Grid>
+                            </Button>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                    <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="IconTile" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                    <Setter TargetName="IconGlyph" Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
             <TextBlock Text="No profiles yet. Open Display+ to make one." Style="{StaticResource CaptionText}" Margin="8,4,8,8"
                        Visibility="{Binding HasNoProfiles, Converter={StaticResource BoolToVisibility}}" />
 

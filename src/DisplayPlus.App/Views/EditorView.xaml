@@ -7,252 +7,267 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" MinHeight="190" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header -->
-        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,12">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+        <!-- Scrolls when the window is too short. With room to spare, the arrangement takes it. -->
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <Grid Style="{StaticResource ScrollPageContent}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" MinHeight="280" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Profile icon, click to change -->
-                <Grid Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Top"
-                      Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}">
-                    <Button x:Name="IconButton" Width="48" Height="48" Padding="0" Click="IconButton_Click" ToolTip="Change the icon">
-                        <TextBlock Text="{Binding IconGlyph}" Style="{StaticResource Glyph}" FontSize="22" />
-                    </Button>
-                    <Popup x:Name="IconPopup" PlacementTarget="{Binding ElementName=IconButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" VerticalOffset="6">
-                        <Border Style="{StaticResource Card}" Padding="6" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-                            <ItemsControl ItemsSource="{Binding IconChoices}" Width="200">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:IconChoice}">
-                                        <Button Style="{StaticResource SubtleButton}" Width="40" Height="40" Margin="2" Padding="0"
-                                                Command="{Binding DataContext.SetIconCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}" Click="IconChoice_Click">
-                                            <TextBlock Text="{Binding Glyph}" Style="{StaticResource Glyph}" FontSize="18" />
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Border>
-                    </Popup>
-                </Grid>
-
-                <!-- Title -->
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource HeaderText}"
-                               Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
-                    <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" FontSize="18" FontWeight="SemiBold"
-                             MaxWidth="420" HorizontalAlignment="Left" MinWidth="220" KeyDown="NameBox_KeyDown"
-                             Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}" />
-                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" />
-                </StackPanel>
-
-                <!-- Actions -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
-                    <Button Content="Save as profile" Command="{Binding SaveAsProfileCommand}"
-                            ToolTip="Save what's shown here as a new profile, applied or not."
-                            Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
-
-                    <Button Style="{DynamicResource AccentButtonStyle}" Command="{Binding ApplyProfileCommand}" Margin="0,0,8,0" MinWidth="96"
-                            Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE768;" Style="{StaticResource Glyph}" FontSize="12" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                            <TextBlock Text="Apply" />
-                        </StackPanel>
-                    </Button>
-                    <Button Click="OpenMenu_Click" ToolTip="More" Padding="10,5"
-                            Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="&#xE712;" Style="{StaticResource Glyph}" FontSize="14" />
-                        <Button.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem Header="Update from current setup" Command="{Binding RecaptureCommand}"
-                                          ToolTip="Replace this profile's displays with how they're set up right now." />
-                                <Separator />
-                                <MenuItem Header="Delete profile" Command="{Binding DeleteCommand}" />
-                            </ContextMenu>
-                        </Button.ContextMenu>
-                    </Button>
-                </StackPanel>
-
-                <!-- Shortcut and sound, profiles only -->
-                <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0"
-                           Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel Margin="0,0,24,0">
-                        <TextBlock Text="Shortcut" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                        <StackPanel Orientation="Horizontal">
-                            <controls:HotkeyBox Hotkey="{Binding Hotkey}" Width="200" />
-                            <Button Style="{StaticResource SubtleButton}" Command="{Binding ClearHotkeyCommand}" ToolTip="Remove the shortcut" Margin="4,0,0,0" Padding="8">
-                                <TextBlock Text="&#xE711;" Style="{StaticResource Glyph}" FontSize="11" />
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-                    <StackPanel Margin="0,0,24,0">
-                        <TextBlock Text="Sound output" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                        <ComboBox ItemsSource="{Binding AudioChoices}" SelectedItem="{Binding SelectedAudio}" DisplayMemberPath="Label" Width="340" />
-                    </StackPanel>
-                    <StackPanel>
-                        <TextBlock Text="Automatic" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoSwitch}" Margin="0,6,0,0"
-                                  Content="When its displays are plugged in"
-                                  ToolTip="Switch to this profile by itself when displays are plugged in or unplugged and all of this profile's displays are there. If several profiles fit, the one using the most displays wins." />
-                    </StackPanel>
-                </WrapPanel>
-
-                <!-- Problems and status -->
-                <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
-                    <TextBlock Text="{Binding HotkeyProblem}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                               Visibility="{Binding HotkeyProblem, Converter={StaticResource NullToVisibility}}" />
-                    <TextBlock Text="{Binding Notes}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                               Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                               Visibility="{Binding Notes, Converter={StaticResource NullToVisibility}}" />
-                    <TextBlock Text="{Binding Status}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
-                               Visibility="{Binding Status, Converter={StaticResource NullToVisibility}}" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Arrangement -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
-            <DockPanel>
-                <DockPanel DockPanel.Dock="Top" Margin="16,12,16,0">
-                    <TextBlock Text="Arrangement" Style="{StaticResource SectionText}" />
-                    <TextBlock Text="Drag displays to line them up. Click one to change it." Style="{StaticResource CaptionText}"
-                               HorizontalAlignment="Right" VerticalAlignment="Center" />
-                </DockPanel>
-                <views:LayoutView />
-            </DockPanel>
-        </Border>
-
-        <!-- Settings for the selected display -->
-        <Grid Grid.Row="2" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <Border Grid.Column="0" Style="{StaticResource Card}" DataContext="{Binding SelectedTile}">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,14">
-                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Enabled}"
-                                  IsEnabled="{Binding CanToggle}" Content="Use this display" Margin="20,0,0,0" />
-                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Primary}"
-                                  IsEnabled="{Binding CanMakePrimary}" ToolTipService.ShowOnDisabled="True"
-                                  Content="Main display" ToolTip="Where the taskbar's clock and new windows go. Turn it on for another display to move it there."
-                                  Visibility="{Binding Enabled, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" Style="{StaticResource Glyph}" FontSize="18" Margin="0,0,10,0" />
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" FontSize="16" TextTrimming="CharacterEllipsis" MaxWidth="240" />
-                            <Border Style="{StaticResource Chip}" Margin="10,0,0,0">
-                                <TextBlock Text="{Binding ConnectorText}" FontSize="11" />
-                            </Border>
-                            <Border Style="{StaticResource Chip}" Margin="6,0,0,0">
-                                <TextBlock Text="{Binding StatusText}" FontSize="11" />
-                            </Border>
-                        </StackPanel>
-                    </DockPanel>
-
-                    <Grid IsEnabled="{Binding Enabled}">
+                <!-- Header -->
+                <Border Grid.Row="0" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,12">
+                    <Grid>
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
-                            <TextBlock Text="Resolution" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding SelectedResolution}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
-                            <TextBlock Text="Refresh rate" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding RefreshRates}" SelectedItem="{Binding SelectedRefresh}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
-                            <TextBlock Text="Orientation" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding Rotations}" SelectedItem="{Binding SelectedRotation}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                        <!-- Profile icon, click to change -->
+                        <Grid Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Top"
+                              Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}">
+                            <Button x:Name="IconButton" Width="48" Height="48" Padding="0" Click="IconButton_Click" ToolTip="Change the icon">
+                                <TextBlock Text="{Binding IconGlyph}" Style="{StaticResource Glyph}" FontSize="22" />
+                            </Button>
+                            <Popup x:Name="IconPopup" PlacementTarget="{Binding ElementName=IconButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" VerticalOffset="6">
+                                <Border Style="{StaticResource Card}" Padding="6" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+                                    <ItemsControl ItemsSource="{Binding IconChoices}" Width="200">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:IconChoice}">
+                                                <Button Style="{StaticResource SubtleButton}" Width="40" Height="40" Margin="2" Padding="0"
+                                                        Command="{Binding DataContext.SetIconCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" Click="IconChoice_Click">
+                                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource Glyph}" FontSize="18" />
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Popup>
+                        </Grid>
+
+                        <!-- Title -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource HeaderText}"
+                                       Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" FontSize="18" FontWeight="SemiBold"
+                                     MaxWidth="420" HorizontalAlignment="Left" MinWidth="220" KeyDown="NameBox_KeyDown"
+                                     Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" />
                         </StackPanel>
 
-                        <StackPanel Grid.Row="1" Grid.Column="0" IsEnabled="{Binding CanEditMode}"
-                                    Visibility="{Binding HasScales, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="Scale" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding Scales}" SelectedItem="{Binding SelectedScale}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                        <!-- Actions -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                            <Button Content="Save as profile" Command="{Binding SaveAsProfileCommand}"
+                                    ToolTip="Save what's shown here as a new profile, applied or not."
+                                    Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}" />
+
+                            <Button Style="{DynamicResource AccentButtonStyle}" Command="{Binding ApplyProfileCommand}" Margin="0,0,8,0" MinWidth="96"
+                                    Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE768;" Style="{StaticResource Glyph}" FontSize="12" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                    <TextBlock Text="Apply" />
+                                </StackPanel>
+                            </Button>
+                            <Button Click="OpenMenu_Click" ToolTip="More" Padding="10,5"
+                                    Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="&#xE712;" Style="{StaticResource Glyph}" FontSize="14" />
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Update from current setup" Command="{Binding RecaptureCommand}"
+                                                  ToolTip="Replace this profile's displays with how they're set up right now." />
+                                        <Separator />
+                                        <MenuItem Header="Delete profile" Command="{Binding DeleteCommand}" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
                         </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="2" Visibility="{Binding HasMirrorChoices, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="Show" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding MirrorChoices}" SelectedItem="{Binding SelectedMirror}" DisplayMemberPath="Label" HorizontalAlignment="Stretch"
-                                      ToolTip="Extend gives this display its own space on the desktop. Duplicate shows the same picture as another display." />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="4" Visibility="{Binding ShowHdrToggle, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="HDR" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Hdr}" Content="{Binding HdrStateText}" Margin="0,6,0,0" />
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="4" Visibility="{Binding ShowHdrChoice, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="HDR" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding HdrChoices}" SelectedItem="{Binding SelectedHdr}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+
+                        <!-- Shortcut and sound, profiles only -->
+                        <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0"
+                                   Visibility="{Binding IsProfile, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Margin="0,0,24,0">
+                                <TextBlock Text="Shortcut" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                <StackPanel Orientation="Horizontal">
+                                    <controls:HotkeyBox Hotkey="{Binding Hotkey}" Width="200" />
+                                    <Button Style="{StaticResource SubtleButton}" Command="{Binding ClearHotkeyCommand}" ToolTip="Remove the shortcut" Margin="4,0,0,0" Padding="8">
+                                        <TextBlock Text="&#xE711;" Style="{StaticResource Glyph}" FontSize="11" />
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,24,0">
+                                <TextBlock Text="Sound output" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding AudioChoices}" SelectedItem="{Binding SelectedAudio}" DisplayMemberPath="Label" Width="340" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,24,0">
+                                <TextBlock Text="Automatic" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoSwitch}" Margin="0,6,0,0"
+                                          Content="When its displays are plugged in"
+                                          ToolTip="Switch to this profile by itself when displays are plugged in or unplugged and all of this profile's displays are there. If several profiles fit, the one using the most displays wins." />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Startup" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsStartupProfile}" Margin="0,6,0,0"
+                                          Content="When Windows starts"
+                                          ToolTip="Switch to this profile when Display+ starts with Windows. Only one profile can do this, so turning it on here turns it off for the others." />
+                            </StackPanel>
+                        </WrapPanel>
+
+                        <!-- Problems and status -->
+                        <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
+                            <TextBlock Text="{Binding HotkeyProblem}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       Visibility="{Binding HotkeyProblem, Converter={StaticResource NullToVisibility}}" />
+                            <TextBlock Text="{Binding Notes}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
+                                       Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                       Visibility="{Binding Notes, Converter={StaticResource NullToVisibility}}" />
+                            <TextBlock Text="{Binding Status}" Style="{StaticResource CaptionText}" Margin="0,8,0,0"
+                                       Visibility="{Binding Status, Converter={StaticResource NullToVisibility}}" />
                         </StackPanel>
                     </Grid>
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <!-- Monitor's own controls over DDC/CI, live only -->
-            <Border Grid.Column="1" Style="{StaticResource Card}" Width="320" Margin="12,0,0,0" DataContext="{Binding MonitorControls}"
-                    Visibility="{Binding DataContext.ShowMonitorControls, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel>
-                    <TextBlock Text="Monitor controls" Style="{StaticResource SectionText}" FontSize="16" Margin="0,2,0,14" />
-                    <TextBlock Text="{Binding Message}" Style="{StaticResource CaptionText}"
-                               Visibility="{Binding Message, Converter={StaticResource NullToVisibility}}" />
+                <!-- Arrangement -->
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="16,12,16,0">
+                            <TextBlock Text="Arrangement" Style="{StaticResource SectionText}" />
+                            <TextBlock Text="Drag displays to line them up. Click one to change it." Style="{StaticResource CaptionText}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <views:LayoutView />
+                    </DockPanel>
+                </Border>
 
-                    <StackPanel Visibility="{Binding IsSupported, Converter={StaticResource BoolToVisibility}}">
-                        <StackPanel Visibility="{Binding HasBrightness, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
-                            <DockPanel Margin="0,0,0,2">
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding BrightnessText}" Style="{StaticResource CaptionText}" />
-                                <TextBlock Text="Brightness" Style="{StaticResource CaptionText}" />
+                <!-- Settings for the selected display -->
+                <Grid Grid.Row="2" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}" DataContext="{Binding SelectedTile}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,14">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Enabled}"
+                                          IsEnabled="{Binding CanToggle}" Content="Use this display" Margin="20,0,0,0" />
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Primary}"
+                                          IsEnabled="{Binding CanMakePrimary}" ToolTipService.ShowOnDisabled="True"
+                                          Content="Main display" ToolTip="Where the taskbar's clock and new windows go. Turn it on for another display to move it there."
+                                          Visibility="{Binding Enabled, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" Style="{StaticResource Glyph}" FontSize="18" Margin="0,0,10,0" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" FontSize="16" TextTrimming="CharacterEllipsis" MaxWidth="240" />
+                                    <Border Style="{StaticResource Chip}" Margin="10,0,0,0">
+                                        <TextBlock Text="{Binding ConnectorText}" FontSize="11" />
+                                    </Border>
+                                    <Border Style="{StaticResource Chip}" Margin="6,0,0,0">
+                                        <TextBlock Text="{Binding StatusText}" FontSize="11" />
+                                    </Border>
+                                </StackPanel>
                             </DockPanel>
-                            <Slider Minimum="0" Maximum="{Binding BrightnessMax}" Value="{Binding Brightness}" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" />
-                        </StackPanel>
-                        <StackPanel Visibility="{Binding HasContrast, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
-                            <DockPanel Margin="0,0,0,2">
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding ContrastText}" Style="{StaticResource CaptionText}" />
-                                <TextBlock Text="Contrast" Style="{StaticResource CaptionText}" />
-                            </DockPanel>
-                            <Slider Minimum="0" Maximum="{Binding ContrastMax}" Value="{Binding Contrast}" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" />
-                        </StackPanel>
-                        <StackPanel Visibility="{Binding HasInputs, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="Input" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Label" HorizontalAlignment="Stretch"
-                                      ToolTip="Switches the monitor's input. Switching away from this PC blanks it until you switch back on the monitor." />
-                        </StackPanel>
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-        </Grid>
 
-        <!-- Unapplied changes, live only -->
-        <Border Grid.Row="3" CornerRadius="8" Padding="16,10" Margin="0,12,0,0" BorderThickness="1"
+                            <Grid IsEnabled="{Binding Enabled}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
+                                    <TextBlock Text="Resolution" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding SelectedResolution}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
+                                    <TextBlock Text="Refresh rate" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding RefreshRates}" SelectedItem="{Binding SelectedRefresh}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,12" IsEnabled="{Binding CanEditMode}">
+                                    <TextBlock Text="Orientation" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding Rotations}" SelectedItem="{Binding SelectedRotation}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="0" IsEnabled="{Binding CanEditMode}"
+                                            Visibility="{Binding HasScales, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Scale" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding Scales}" SelectedItem="{Binding SelectedScale}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="2" Visibility="{Binding HasMirrorChoices, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Show" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding MirrorChoices}" SelectedItem="{Binding SelectedMirror}" DisplayMemberPath="Label" HorizontalAlignment="Stretch"
+                                              ToolTip="Extend gives this display its own space on the desktop. Duplicate shows the same picture as another display." />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="4" Visibility="{Binding ShowHdrToggle, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="HDR" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                    <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Hdr}" Content="{Binding HdrStateText}" Margin="0,6,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="4" Visibility="{Binding ShowHdrChoice, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="HDR" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding HdrChoices}" SelectedItem="{Binding SelectedHdr}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Monitor's own controls over DDC/CI, live only -->
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Width="320" Margin="12,0,0,0" DataContext="{Binding MonitorControls}"
+                            Visibility="{Binding DataContext.ShowMonitorControls, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="Monitor controls" Style="{StaticResource SectionText}" FontSize="16" Margin="0,2,0,14" />
+                            <TextBlock Text="{Binding Message}" Style="{StaticResource CaptionText}"
+                                       Visibility="{Binding Message, Converter={StaticResource NullToVisibility}}" />
+
+                            <StackPanel Visibility="{Binding IsSupported, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Visibility="{Binding HasBrightness, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
+                                    <DockPanel Margin="0,0,0,2">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding BrightnessText}" Style="{StaticResource CaptionText}" />
+                                        <TextBlock Text="Brightness" Style="{StaticResource CaptionText}" />
+                                    </DockPanel>
+                                    <Slider Minimum="0" Maximum="{Binding BrightnessMax}" Value="{Binding Brightness}" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding HasContrast, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,10">
+                                    <DockPanel Margin="0,0,0,2">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ContrastText}" Style="{StaticResource CaptionText}" />
+                                        <TextBlock Text="Contrast" Style="{StaticResource CaptionText}" />
+                                    </DockPanel>
+                                    <Slider Minimum="0" Maximum="{Binding ContrastMax}" Value="{Binding Contrast}" IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" />
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding HasInputs, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="Input" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                                    <ComboBox ItemsSource="{Binding Inputs}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Label" HorizontalAlignment="Stretch"
+                                              ToolTip="Switches the monitor's input. Switching away from this PC blanks it until you switch back on the monitor." />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Unapplied changes, live only. Stays put below the scrolling part so Apply is always in reach. -->
+        <Border Grid.Row="1" CornerRadius="8" Padding="16,10" Margin="0,12,0,0" BorderThickness="1"
                 Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">

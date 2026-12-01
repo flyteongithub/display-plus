@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -29,6 +30,7 @@ internal static class UiSnapshot
         {
             var host = App.CreateHost(demo: true, settingsPath);
             await host.StartAsync();
+            host.SetStartupProfile(host.Settings.Profiles[0].Id);
 
             foreach (var (theme, suffix) in new[] { (ThemeMode.Light, "light"), (ThemeMode.Dark, "dark") })
             {
@@ -67,6 +69,9 @@ internal static class UiSnapshot
         await Settle(main);
         await SaveAt(main, 1200, 800, Path.Combine(folder, $"profile-{suffix}.png"));
 
+        // The same page in a short window, to check it scrolls: the top, then scrolled to the end.
+        await SaveSmall(main, Path.Combine(folder, $"profile-small-{suffix}.png"), Path.Combine(folder, $"profile-small-end-{suffix}.png"));
+
         // Both on, which shows off the arrangement view best.
         var both = host.Settings.Profiles.First(p => p.Name == "Both");
         await host.ApplyProfileAsync(both, fromShortcut: false);
@@ -103,6 +108,63 @@ internal static class UiSnapshot
         flyout.Close();
         main.Close();
         await Settle(null);
+    }
+
+    // Lays the window out at its smallest size (the same trick as SaveAt, the other way round),
+    // saves it, scrolls the page to the end and saves it again.
+    private static async Task SaveSmall(Window window, string top, string end)
+    {
+        if (window.Content is not FrameworkElement content)
+        {
+            return;
+        }
+
+        // The content area of a window at its minimum size, 980 x 500.
+        const double width = 964;
+        const double height = 460;
+        content.LayoutTransform = new ScaleTransform(content.ActualWidth / width, content.ActualHeight / height);
+        try
+        {
+            await Settle(window);
+            Save(window, content, content.ActualWidth, content.ActualHeight, top, transparent: false);
+
+            var page = Find<EditorView>(content);
+            var scroller = page is null ? null : Find<ScrollViewer>(page);
+            if (scroller is null)
+            {
+                throw new InvalidOperationException("The profile page has no scroller.");
+            }
+
+            scroller.ScrollToEnd();
+            await Settle(window);
+            Save(window, content, content.ActualWidth, content.ActualHeight, end, transparent: false);
+            scroller.ScrollToHome();
+        }
+        finally
+        {
+            content.LayoutTransform = Transform.Identity;
+            await Settle(window);
+        }
+    }
+
+    private static T? Find<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T found)
+            {
+                return found;
+            }
+
+            if (Find<T>(child) is { } deeper)
+            {
+                return deeper;
+            }
+        }
+
+        return null;
     }
 
     // Give WPF a moment to finish layout, data binding and rendering.
@@ -159,7 +221,19 @@ internal static class UiSnapshot
                 context.DrawRectangle(background, null, new Rect(0, 0, width, height));
             }
 
-            context.DrawRectangle(new VisualBrush(content), null, new Rect(0, 0, width, height));
+            // A brush normally stretches everything the visual draws into the rectangle, and that
+            // includes the hidden part of a page scrolled out of view, which squashes the picture.
+            // So draw exactly the window's area, except for the tray panel, which has a shadow round it.
+            // The brush sees the content where it sits in its parent, margin and layout transform
+            // included, so the area is worked out there too.
+            var brush = new VisualBrush(content);
+            if (!transparent && VisualTreeHelper.GetParent(content) is Visual parent)
+            {
+                brush.ViewboxUnits = BrushMappingMode.Absolute;
+                brush.Viewbox = content.TransformToAncestor(parent).TransformBounds(new Rect(0, 0, width, height));
+            }
+
+            context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
         }
 
         var bitmap = new RenderTargetBitmap(
