@@ -221,7 +221,17 @@ internal static class UiSnapshot
                 context.DrawRectangle(background, null, new Rect(0, 0, width, height));
             }
 
-            context.DrawRectangle(new VisualBrush(content), null, new Rect(0, 0, width, height));
+            // A brush normally stretches everything the visual draws into the rectangle, and that
+            // includes the hidden part of a page scrolled out of view, which squashes the picture.
+            // So draw exactly the window's area, except for the tray panel, which has a shadow round it.
+            var brush = new VisualBrush(content);
+            if (!transparent)
+            {
+                brush.ViewboxUnits = BrushMappingMode.Absolute;
+                brush.Viewbox = new Rect(0, 0, width, height);
+            }
+
+            context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
         }
 
         var bitmap = new RenderTargetBitmap(
