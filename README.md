@@ -82,6 +82,13 @@ Display+ saves the whole setup, for any number of displays, as a profile and put
 
 ## Good to know
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/duplicate-dark.png">
+    <img src="docs/duplicate-light.png" alt="Two displays duplicating each other, shown as one tile marked 1 | 2" width="600">
+  </picture>
+</p>
+
 - **Displays that are off.** Windows only lists a display's modes while it's on. Display+ remembers them each time a display is on, so you can set up a profile for a display that's currently off. Before it has seen one on, it offers the display's native mode.
 - **Sound that comes and goes.** HDMI and DisplayPort sound outputs only appear while that display is part of the desktop. Display+ waits a few seconds for them before switching sound.
 - **Moving cables.** Displays are matched by the port they're on first, then by make and model, then by name, so profiles keep working if you move a cable to another port.
