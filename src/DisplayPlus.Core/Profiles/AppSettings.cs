@@ -24,6 +24,12 @@ public sealed class AppSettings
 
     public bool StartWithWindows { get; set; } = true;
 
+    /// <summary>
+    /// The profile to switch to when Display+ starts with Windows. Null leaves the displays the way
+    /// Windows set them up.
+    /// </summary>
+    public Guid? StartupProfileId { get; set; }
+
     /// <summary>Show a small "Switched to TV" pop-up after a shortcut.</summary>
     public bool ShowSwitchOverlay { get; set; } = true;
 

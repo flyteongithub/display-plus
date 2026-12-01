@@ -10,7 +10,7 @@ using DisplayPlus.Core.Profiles;
 namespace DisplayPlus.App.ViewModels;
 
 /// <summary>The settings page.</summary>
-internal sealed class SettingsViewModel : ObservableObject
+internal sealed class SettingsViewModel : ObservableObject, IDisposable
 {
     public const string RepositoryUrl = "https://github.com/flyteongithub/display-plus";
 
@@ -28,6 +28,8 @@ internal sealed class SettingsViewModel : ObservableObject
             hotkeys.Changed += UpdateCycleProblem;
         }
 
+        _host.SettingsChanged += OnSettingsChanged;
+        _host.ProfilesChanged += OnProfilesChanged;
         UpdateCycleProblem();
     }
 
@@ -37,6 +39,28 @@ internal sealed class SettingsViewModel : ObservableObject
         set
         {
             _host.SetStartWithWindows(value);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>"None", then every profile.</summary>
+    public IReadOnlyList<StartupChoice> StartupChoices =>
+        [StartupChoice.None, .. _host.Settings.Profiles.Select(p => new StartupChoice(p.Id, p.Name))];
+
+    public StartupChoice SelectedStartup
+    {
+        get => _host.Settings.StartupProfileId is { } id && _host.Settings.FindProfile(id) is { } profile
+            ? new StartupChoice(profile.Id, profile.Name)
+            : StartupChoice.None;
+        set
+        {
+            // The list hands back null while it's being refilled.
+            if (value is null || value.Id == _host.Settings.StartupProfileId)
+            {
+                return;
+            }
+
+            _host.SetStartupProfile(value.Id);
             OnPropertyChanged();
         }
     }
@@ -124,6 +148,29 @@ internal sealed class SettingsViewModel : ObservableObject
     public ICommand OpenWebsiteCommand { get; }
 
     public ICommand ClearCycleCommand { get; }
+
+    private void OnSettingsChanged()
+    {
+        OnPropertyChanged(nameof(StartWithWindows));
+        OnPropertyChanged(nameof(SelectedStartup));
+    }
+
+    // Names and the list of profiles can change from the tray or a deleted profile.
+    private void OnProfilesChanged()
+    {
+        OnPropertyChanged(nameof(StartupChoices));
+        OnPropertyChanged(nameof(SelectedStartup));
+    }
+
+    public void Dispose()
+    {
+        _host.SettingsChanged -= OnSettingsChanged;
+        _host.ProfilesChanged -= OnProfilesChanged;
+        if (_host.Hotkeys is { } hotkeys)
+        {
+            hotkeys.Changed -= UpdateCycleProblem;
+        }
+    }
 
     private void UpdateCycleProblem()
     {

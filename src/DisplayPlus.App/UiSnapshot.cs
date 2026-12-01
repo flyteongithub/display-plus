@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -29,6 +30,7 @@ internal static class UiSnapshot
         {
             var host = App.CreateHost(demo: true, settingsPath);
             await host.StartAsync();
+            host.SetStartupProfile(host.Settings.Profiles[0].Id);
 
             foreach (var (theme, suffix) in new[] { (ThemeMode.Light, "light"), (ThemeMode.Dark, "dark") })
             {
@@ -67,6 +69,9 @@ internal static class UiSnapshot
         await Settle(main);
         await SaveAt(main, 1200, 800, Path.Combine(folder, $"profile-{suffix}.png"));
 
+        // The same page in a short window, to check it scrolls: the top, then scrolled to the end.
+        await SaveSmall(main, Path.Combine(folder, $"profile-small-{suffix}.png"), Path.Combine(folder, $"profile-small-end-{suffix}.png"));
+
         // Both on, which shows off the arrangement view best.
         var both = host.Settings.Profiles.First(p => p.Name == "Both");
         await host.ApplyProfileAsync(both, fromShortcut: false);
@@ -103,6 +108,63 @@ internal static class UiSnapshot
         flyout.Close();
         main.Close();
         await Settle(null);
+    }
+
+    // Shrinks the window to its smallest height, saves it, scrolls the page to the end and saves
+    // it again, then puts the window back.
+    private static async Task SaveSmall(Window window, string top, string end)
+    {
+        if (window.Content is not FrameworkElement content)
+        {
+            return;
+        }
+
+        var (width, height) = (window.Width, window.Height);
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        try
+        {
+            await Settle(window);
+            Save(window, content, content.ActualWidth, content.ActualHeight, top, transparent: false);
+
+            var page = Find<EditorView>(content);
+            var scroller = page is null ? null : Find<ScrollViewer>(page);
+            if (scroller is null)
+            {
+                throw new InvalidOperationException("The profile page has no scroller.");
+            }
+
+            scroller.ScrollToEnd();
+            await Settle(window);
+            Save(window, content, content.ActualWidth, content.ActualHeight, end, transparent: false);
+            scroller.ScrollToHome();
+        }
+        finally
+        {
+            window.Width = width;
+            window.Height = height;
+            await Settle(window);
+        }
+    }
+
+    private static T? Find<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T found)
+            {
+                return found;
+            }
+
+            if (Find<T>(child) is { } deeper)
+            {
+                return deeper;
+            }
+        }
+
+        return null;
     }
 
     // Give WPF a moment to finish layout, data binding and rendering.

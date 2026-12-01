@@ -63,6 +63,7 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
         SetIconCommand = new RelayCommand<IconChoice>(choice => Icon = choice.Icon);
 
         _host.SnapshotChanged += OnSnapshotChanged;
+        _host.SettingsChanged += OnSettingsChanged;
         if (_host.Hotkeys is { } hotkeys)
         {
             hotkeys.Changed += UpdateHotkeyProblem;
@@ -260,6 +261,30 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
             _profile = _profile with { AutoSwitch = value };
             OnPropertyChanged();
             SaveProfile();
+        }
+    }
+
+    /// <summary>
+    /// Switch to this profile when Display+ starts with Windows. Only one profile can be it, so
+    /// turning it on here takes it off any other.
+    /// </summary>
+    public bool IsStartupProfile
+    {
+        get => _profile is not null && StartupSwitch.Pick(_host.Settings)?.Id == _profile.Id;
+        set
+        {
+            if (_profile is null || value == IsStartupProfile)
+            {
+                return;
+            }
+
+            var wasStarting = _host.Settings.StartWithWindows;
+            _host.SetStartupProfile(value ? _profile.Id : null);
+            OnPropertyChanged();
+            if (value && !wasStarting)
+            {
+                Status = "Turned on Start with Windows too, so this can happen.";
+            }
         }
     }
 
@@ -919,10 +944,13 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
         ProfileDeleted?.Invoke();
     }
 
+    private void OnSettingsChanged() => OnPropertyChanged(nameof(IsStartupProfile));
+
     public void Dispose()
     {
         FlushSave();
         _host.SnapshotChanged -= OnSnapshotChanged;
+        _host.SettingsChanged -= OnSettingsChanged;
         if (_host.Hotkeys is { } hotkeys)
         {
             hotkeys.Changed -= UpdateHotkeyProblem;

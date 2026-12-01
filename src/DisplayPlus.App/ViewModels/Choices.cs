@@ -76,6 +76,16 @@ public sealed record ThemeChoice(AppTheme Theme)
     public override string ToString() => Label;
 }
 
+/// <summary>The profile to switch to when Windows starts, or none when <see cref="Id"/> is null.</summary>
+public sealed record StartupChoice(Guid? Id, string Name)
+{
+    public static readonly StartupChoice None = new(null, "");
+
+    public string Label => Id is null ? "None" : Name;
+
+    public override string ToString() => Label;
+}
+
 public sealed record IconChoice(ProfileIcon Icon)
 {
     public static readonly IReadOnlyList<IconChoice> All = Enum.GetValues<ProfileIcon>().Select(i => new IconChoice(i)).ToList();

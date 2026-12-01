@@ -3,8 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:DisplayPlus.App.Controls">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Style="{StaticResource ScrollPageContent}">
             <TextBlock Text="Settings" Style="{StaticResource HeaderText}" Margin="2,2,0,14" />
 
             <!-- General -->
@@ -18,6 +18,15 @@
                             <TextBlock Text="Runs quietly in the tray, so your shortcuts always work." Style="{StaticResource CaptionText}" />
                         </StackPanel>
                     </CheckBox>
+                    <Border Style="{StaticResource Divider}" />
+
+                    <DockPanel IsEnabled="{Binding StartWithWindows}">
+                        <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding StartupChoices}" SelectedItem="{Binding SelectedStartup}" DisplayMemberPath="Label" Width="200" />
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="Profile at startup" />
+                            <TextBlock Text="Switch to this profile when Windows starts. Needs Start with Windows on." Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
                     <Border Style="{StaticResource Divider}" />
 
                     <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowSwitchOverlay}">

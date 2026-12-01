@@ -13,6 +13,7 @@ internal sealed class SidebarItem : ObservableObject
     private Profile? _profile;
     private bool _isActive;
     private bool _hotkeyFailed;
+    private bool _isStartup;
 
     public SidebarItem(Profile? profile) => _profile = profile;
 
@@ -53,6 +54,13 @@ internal sealed class SidebarItem : ObservableObject
         get => _hotkeyFailed;
         set => SetProperty(ref _hotkeyFailed, value);
     }
+
+    /// <summary>Switched to when Windows starts.</summary>
+    public bool IsStartup
+    {
+        get => _isStartup;
+        set => SetProperty(ref _isStartup, value);
+    }
 }
 
 internal sealed class MainViewModel : ObservableObject, IDisposable
@@ -78,6 +86,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
         _host.ProfilesChanged += SyncProfiles;
         _host.SnapshotChanged += UpdateActive;
+        _host.SettingsChanged += UpdateActive;
         if (_host.Hotkeys is { } hotkeys)
         {
             hotkeys.Changed += UpdateActive;
@@ -298,8 +307,10 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     private void UpdateActive()
     {
+        var startup = StartupSwitch.Pick(_host.Settings)?.Id;
         foreach (var item in Profiles)
         {
+            item.IsStartup = item.ProfileId is { } profileId && profileId == startup;
             item.IsActive = item.Profile is { } profile && ProfileChecks.IsActive(profile, _host.Snapshot);
             item.HotkeyFailed = item.ProfileId is { } id && _host.Hotkeys?.Failed(id) == true;
         }
@@ -309,6 +320,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     {
         _host.ProfilesChanged -= SyncProfiles;
         _host.SnapshotChanged -= UpdateActive;
+        _host.SettingsChanged -= UpdateActive;
         if (_host.Hotkeys is { } hotkeys)
         {
             hotkeys.Changed -= UpdateActive;

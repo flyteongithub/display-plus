@@ -95,6 +95,12 @@ public partial class App : Application
         {
             ShowMainWindow();
         }
+
+        // --tray means Windows started us at sign-in. Switch to the startup profile, if one is picked.
+        if (options.Tray && !_host.IsFirstRun)
+        {
+            await _host.SwitchAtStartupAsync();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
