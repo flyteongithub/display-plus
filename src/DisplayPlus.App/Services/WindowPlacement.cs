@@ -26,8 +26,11 @@ internal static class WindowPlacement
 
         // Move onto the target display first, so WPF picks up its scaling and resizes the window.
         Native.SetWindowPos(hwnd, IntPtr.Zero, area.X + 8, area.Y + 8, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
-        if (!window.IsVisible)
+        var firstShow = !window.IsVisible;
+        if (firstShow)
         {
+            // Invisible until it's in the right place, so it doesn't flash in the corner first.
+            window.Opacity = 0;
             window.ShowActivated = activate;
             window.Show();
         }
@@ -45,6 +48,11 @@ internal static class WindowPlacement
         };
 
         Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
+        if (firstShow)
+        {
+            window.Opacity = 1;
+        }
+
         if (activate)
         {
             window.Activate();

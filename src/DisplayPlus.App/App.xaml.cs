@@ -50,7 +50,17 @@ public partial class App : Application
         }
 
         _host = CreateHost(options.Demo);
-        await _host.StartAsync();
+        try
+        {
+            await _host.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Display+ couldn't start: {ex.Message}", "Display+", MessageBoxButton.OK, MessageBoxImage.Error);
+            CleanUp();
+            Shutdown(1);
+            return;
+        }
 
         _shell = new ShellWindow();
         _hotkeys = new HotkeyService(_shell.Handle);
@@ -115,8 +125,8 @@ public partial class App : Application
             return 1;
         }
 
+        // Deliberately no save: a copy running in the tray may have newer settings in memory.
         var outcome = await host.ApplyProfileAsync(profile, fromShortcut: false);
-        host.SaveNow();
         return outcome.Succeeded ? 0 : 2;
     }
 

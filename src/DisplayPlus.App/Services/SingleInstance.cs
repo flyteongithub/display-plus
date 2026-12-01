@@ -55,8 +55,8 @@ internal sealed class SingleInstance : IDisposable
 
     public void Dispose()
     {
+        // The listener thread wakes on the cancel and stops. The event handle goes with the process.
         _stop.Cancel();
-        _showEvent.Dispose();
         try
         {
             _mutex.ReleaseMutex();

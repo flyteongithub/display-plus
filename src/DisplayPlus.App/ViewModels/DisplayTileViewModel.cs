@@ -39,13 +39,14 @@ public sealed class DisplayTileViewModel : ObservableObject
     private DisplayInfo? _present;
     private bool _loading;
     private bool _inProfile = true;
+    private bool _hdrKnown;
 
-    public DisplayTileViewModel(DisplayKey key, string name, ConnectorKind connector, bool allowLeaveScale)
+    public DisplayTileViewModel(DisplayKey key, string name, ConnectorKind connector, bool allowLeave)
     {
         Key = key;
         Name = name;
         Connector = connector;
-        AllowLeaveScale = allowLeaveScale;
+        AllowLeave = allowLeave;
     }
 
     public DisplayKey Key { get; }
@@ -56,8 +57,11 @@ public sealed class DisplayTileViewModel : ObservableObject
 
     public string ConnectorText => Connector.DisplayName();
 
-    /// <summary>Profiles can leave scaling alone; the live setup always has a real value.</summary>
-    public bool AllowLeaveScale { get; }
+    /// <summary>
+    /// Scaling and HDR can be left as Windows has them. True for profiles, and for displays that
+    /// are off in the live setup, where the real values aren't known until they're on.
+    /// </summary>
+    public bool AllowLeave { get; }
 
     public string Glyph => Present is { } present ? Glyphs.For(present) : Glyphs.Monitor;
 
@@ -125,6 +129,7 @@ public sealed class DisplayTileViewModel : ObservableObject
             OnPropertyChanged(nameof(StatusText));
             OnPropertyChanged(nameof(CanEditMode));
             OnPropertyChanged(nameof(CanToggle));
+            OnPropertyChanged(nameof(CanMakePrimary));
             if (!_loading)
             {
                 EnabledChanged?.Invoke(this, EventArgs.Empty);
@@ -149,6 +154,9 @@ public sealed class DisplayTileViewModel : ObservableObject
     /// <summary>The on/off switch works, unless this is the last display that's on.</summary>
     public bool CanToggle => !Enabled || CanDisable;
 
+    /// <summary>The main display switch only works on displays that are on and aren't main already.</summary>
+    public bool CanMakePrimary => Enabled && !Primary;
+
     public bool CanEditMode => Enabled;
 
     public bool Primary
@@ -171,6 +179,7 @@ public sealed class DisplayTileViewModel : ObservableObject
             _primary = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(CanMakePrimary));
             if (!_loading && value)
             {
                 BecamePrimary?.Invoke(this, EventArgs.Empty);
@@ -198,7 +207,12 @@ public sealed class DisplayTileViewModel : ObservableObject
         get => _hdr;
         set
         {
-            if (SetProperty(ref _hdr, value) && !_loading)
+            var changed = value != _hdr || !_hdrKnown;
+            _hdr = value;
+            _hdrKnown = true;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SelectedHdr));
+            if (changed && !_loading)
             {
                 Edited?.Invoke(this, EventArgs.Empty);
             }
@@ -208,7 +222,43 @@ public sealed class DisplayTileViewModel : ObservableObject
     public bool HdrSupported
     {
         get => _hdrSupported;
-        private set => SetProperty(ref _hdrSupported, value);
+        private set
+        {
+            if (SetProperty(ref _hdrSupported, value))
+            {
+                OnPropertyChanged(nameof(ShowHdrToggle));
+                OnPropertyChanged(nameof(ShowHdrChoice));
+            }
+        }
+    }
+
+    /// <summary>A plain on/off switch while the real HDR state is known.</summary>
+    public bool ShowHdrToggle => HdrSupported && !AllowLeave;
+
+    /// <summary>On, off or don't change, for profiles and displays that are off.</summary>
+    public bool ShowHdrChoice => HdrSupported && AllowLeave;
+
+    public IReadOnlyList<HdrChoice> HdrChoices => HdrChoice.All;
+
+    public HdrChoice SelectedHdr
+    {
+        get => new(_hdrKnown ? _hdr : null);
+        set
+        {
+            if (value is null || value.On == (_hdrKnown ? _hdr : null))
+            {
+                return;
+            }
+
+            _hdrKnown = value.On is not null;
+            _hdr = value.On ?? false;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Hdr));
+            if (!_loading)
+            {
+                Edited?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public IReadOnlyList<ResolutionChoice> Resolutions
@@ -389,6 +439,7 @@ public sealed class DisplayTileViewModel : ObservableObject
         _primary = false;
         OnPropertyChanged(nameof(Primary));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(CanMakePrimary));
     }
 
     public void ForcePrimary()
@@ -396,6 +447,7 @@ public sealed class DisplayTileViewModel : ObservableObject
         _primary = true;
         OnPropertyChanged(nameof(Primary));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(CanMakePrimary));
     }
 
     /// <summary>Fills the tile from a profile entry, falling back to what the display is doing now.</summary>
@@ -417,10 +469,12 @@ public sealed class DisplayTileViewModel : ObservableObject
             var position = entry?.Position ?? (present is { IsActive: true } ? present.Position : PixelPoint.Origin);
             _x = position.X;
             _y = position.Y;
-            _scalePercent = entry is not null
-                ? entry.ScalePercent
-                : present?.Scale?.CurrentPercent;
-            _hdr = entry?.Hdr ?? present?.Hdr?.Enabled ?? false;
+            // For a display that's off, Windows' remembered scaling and HDR aren't readable, so
+            // leave them alone rather than guess.
+            var known = present is { IsActive: true };
+            _scalePercent = entry is not null ? entry.ScalePercent : known ? present!.Scale?.CurrentPercent : null;
+            _hdrKnown = entry is not null ? entry.Hdr is not null : known && present!.Hdr is not null;
+            _hdr = entry?.Hdr ?? (known ? present!.Hdr?.Enabled : null) ?? false;
 
             Enabled = entry?.Enabled ?? present?.IsActive ?? false;
             _primary = Enabled && (entry?.Primary ?? present?.IsPrimary ?? false);
@@ -462,7 +516,7 @@ public sealed class DisplayTileViewModel : ObservableObject
         Rotation = _rotation,
         Position = new PixelPoint(_x, _y),
         ScalePercent = _scalePercent,
-        Hdr = HdrSupported ? _hdr : null,
+        Hdr = HdrSupported && _hdrKnown ? _hdr : null,
     };
 
     private void SetOptions(DisplayInfo? present, DisplayMemory? memory)
@@ -478,12 +532,12 @@ public sealed class DisplayTileViewModel : ObservableObject
             : null);
 
         var scales = new List<ScaleChoice>();
-        if (AllowLeaveScale)
+        if (AllowLeave)
         {
             scales.Add(new ScaleChoice(null, false));
         }
 
-        var steps = scale?.Available ?? (AllowLeaveScale ? ScalingMath.Steps.Take(8).ToList() : []);
+        var steps = scale?.Available ?? (AllowLeave ? ScalingMath.Steps.Take(8).ToList() : []);
         scales.AddRange(steps.Select(p => new ScaleChoice(p, p == scale?.RecommendedPercent)));
         Scales = scales;
 
@@ -513,7 +567,7 @@ public sealed class DisplayTileViewModel : ObservableObject
 
         if (Scales.All(s => s.Percent != _scalePercent))
         {
-            if (_scalePercent is null && !AllowLeaveScale)
+            if (_scalePercent is null && !AllowLeave)
             {
                 _scalePercent = Scales.FirstOrDefault()?.Percent;
             }
@@ -545,11 +599,14 @@ public sealed class DisplayTileViewModel : ObservableObject
         OnPropertyChanged(nameof(Enabled));
         OnPropertyChanged(nameof(Primary));
         OnPropertyChanged(nameof(Hdr));
+        OnPropertyChanged(nameof(SelectedHdr));
         OnPropertyChanged(nameof(SelectedScale));
         OnPropertyChanged(nameof(X));
         OnPropertyChanged(nameof(Y));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(CanEditMode));
+        OnPropertyChanged(nameof(CanMakePrimary));
+        OnPropertyChanged(nameof(CanToggle));
         ModeChanged();
     }
 }

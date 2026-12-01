@@ -191,9 +191,14 @@
                         </StackPanel>
 
                         <CheckBox Grid.Row="2" Grid.Column="0" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Primary}" Margin="0,4,0,0"
-                                  Content="Main display" ToolTip="The taskbar's main home, and where new windows open." />
+                                  IsEnabled="{Binding CanMakePrimary}" ToolTipService.ShowOnDisabled="True"
+                                  Content="Main display" ToolTip="Where the taskbar's clock and new windows go. Turn it on for another display to move it there." />
                         <CheckBox Grid.Row="2" Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Hdr}" Margin="0,4,0,0"
-                                  Content="HDR" Visibility="{Binding HdrSupported, Converter={StaticResource BoolToVisibility}}" />
+                                  Content="HDR" Visibility="{Binding ShowHdrToggle, Converter={StaticResource BoolToVisibility}}" />
+                        <StackPanel Grid.Row="2" Grid.Column="2" Visibility="{Binding ShowHdrChoice, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="HDR" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                            <ComboBox ItemsSource="{Binding HdrChoices}" SelectedItem="{Binding SelectedHdr}" DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>

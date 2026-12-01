@@ -7,8 +7,8 @@ namespace DisplayPlus.App;
 internal static class Glyphs
 {
     public const string Monitor = "\uE7F4";
-    public const string Remote = "\uE8AF";
-    public const string Both = "\uE7C4";
+    public const string Tv = "\uE7F3";
+    public const string Both = "\uE975";
     public const string Laptop = "\uE7F8";
     public const string Game = "\uE7FC";
     public const string Film = "\uE8B2";
@@ -36,7 +36,7 @@ internal static class Glyphs
 
     public static string For(ProfileIcon icon) => icon switch
     {
-        ProfileIcon.Tv => Remote,
+        ProfileIcon.Tv => Tv,
         ProfileIcon.Both => Both,
         ProfileIcon.Laptop => Laptop,
         ProfileIcon.Game => Game,

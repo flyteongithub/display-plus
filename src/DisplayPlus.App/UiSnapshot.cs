@@ -27,9 +27,6 @@ internal static class UiSnapshot
 
         try
         {
-            GlyphSheet(Path.Combine(folder, "glyphs-1.png"), 0xE700, 0xE9FF);
-            GlyphSheet(Path.Combine(folder, "glyphs-2.png"), 0xEA00, 0xEDFF);
-
             var host = App.CreateHost(demo: true, settingsPath);
             await host.StartAsync();
 
@@ -93,48 +90,12 @@ internal static class UiSnapshot
         await Settle(flyout);
         if (flyout.Content is FrameworkElement content)
         {
-            Save(flyout, content, content.ActualWidth, content.ActualHeight, Path.Combine(folder, $"tray-{suffix}.png"), transparent: true);
+            Save(flyout, content, content.ActualWidth, content.ActualHeight, Path.Combine(folder, $"tray-{suffix}.png"), transparent: true, fit: 1);
         }
 
         flyout.Close();
         main.Close();
         await Settle(null);
-    }
-
-    // TEMPORARY: a sheet of icon font glyphs, to pick icons from.
-    private static void GlyphSheet(string path, int first, int last)
-    {
-        var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 32, Background = Brushes.White };
-        for (var code = first; code <= last; code++)
-        {
-            var cell = new System.Windows.Controls.StackPanel { Width = 52, Height = 48, Margin = new Thickness(1) };
-            cell.Children.Add(new System.Windows.Controls.TextBlock
-            {
-                Text = char.ConvertFromUtf32(code),
-                FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-                FontSize = 22,
-                Foreground = Brushes.Black,
-                HorizontalAlignment = HorizontalAlignment.Center,
-            });
-            cell.Children.Add(new System.Windows.Controls.TextBlock
-            {
-                Text = code.ToString("X4"),
-                FontSize = 10,
-                Foreground = Brushes.DimGray,
-                HorizontalAlignment = HorizontalAlignment.Center,
-            });
-            grid.Children.Add(cell);
-        }
-
-        grid.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        grid.Arrange(new Rect(grid.DesiredSize));
-        grid.UpdateLayout();
-        var bitmap = new RenderTargetBitmap((int)grid.ActualWidth, (int)grid.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(grid);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = File.Create(path);
-        encoder.Save(file);
     }
 
     // Give WPF a moment to finish layout, data binding and rendering.
@@ -164,7 +125,7 @@ internal static class UiSnapshot
         try
         {
             await Settle(window);
-            Save(window, content, content.ActualWidth, content.ActualHeight, path, transparent: false);
+            Save(window, content, content.ActualWidth, content.ActualHeight, path, transparent: false, fit);
         }
         finally
         {
@@ -173,7 +134,7 @@ internal static class UiSnapshot
         }
     }
 
-    private static void Save(Window window, FrameworkElement content, double width, double height, string path, bool transparent)
+    private static void Save(Window window, FrameworkElement content, double width, double height, string path, bool transparent, double fit)
     {
         // Render at 1.5x so the pictures look sharp on high-DPI screens.
         const double scale = 1.5;
@@ -191,15 +152,13 @@ internal static class UiSnapshot
                 context.DrawRectangle(background, null, new Rect(0, 0, width, height));
             }
 
-            // Map exactly the content's own area, so anything drawn outside it (shadows, tooltips)
-            // can't shrink the picture.
+            // Map exactly the content's own (shrunk) area back to full size, so anything drawn
+            // outside it, like a shadow, can't throw the picture off.
             var brush = new VisualBrush(content)
             {
-                Stretch = Stretch.None,
-                AlignmentX = AlignmentX.Left,
-                AlignmentY = AlignmentY.Top,
+                Stretch = Stretch.Fill,
                 ViewboxUnits = BrushMappingMode.Absolute,
-                Viewbox = new Rect(0, 0, width, height),
+                Viewbox = new Rect(0, 0, width * fit, height * fit),
             };
             context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
         }

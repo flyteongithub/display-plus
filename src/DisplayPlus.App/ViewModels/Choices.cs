@@ -37,6 +37,21 @@ public sealed record ScaleChoice(int? Percent, bool IsRecommended)
     public override string ToString() => Label;
 }
 
+/// <summary>HDR on, off, or null for "leave it as it is".</summary>
+public sealed record HdrChoice(bool? On)
+{
+    public static readonly IReadOnlyList<HdrChoice> All = [new((bool?)null), new(true), new(false)];
+
+    public string Label => On switch
+    {
+        true => "On",
+        false => "Off",
+        _ => "Don't change",
+    };
+
+    public override string ToString() => Label;
+}
+
 public sealed record ThemeChoice(AppTheme Theme)
 {
     public static readonly IReadOnlyList<ThemeChoice> All = [new(AppTheme.System), new(AppTheme.Light), new(AppTheme.Dark)];

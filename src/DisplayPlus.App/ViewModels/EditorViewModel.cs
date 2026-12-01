@@ -476,7 +476,7 @@ internal sealed class EditorViewModel : ObservableObject, IDisposable
 
     private DisplayTileViewModel MakeTile(DisplayKey key, string name, ConnectorKind connector, ProfileDisplay? entry, DisplayInfo? present, bool inProfile)
     {
-        var tile = new DisplayTileViewModel(key, name, connector, allowLeaveScale: IsProfile) { InProfile = inProfile };
+        var tile = new DisplayTileViewModel(key, name, connector, allowLeave: IsProfile || present is not { IsActive: true }) { InProfile = inProfile };
         tile.Load(entry, present, MemoryFor(present?.Key.DevicePath ?? key.DevicePath));
         tile.Edited += OnEdited;
         tile.EnabledChanged += OnEnabledChanged;

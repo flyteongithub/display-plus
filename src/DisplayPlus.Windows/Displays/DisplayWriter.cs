@@ -38,9 +38,11 @@ internal static class DisplayWriter
         var isOn = current.Active.Select(d => d.SystemId).ToHashSet();
         if (!isOn.SetEquals(wantOn.Select(d => d.SystemId)))
         {
+            var primaryPath = plan.Enabled.FirstOrDefault(t => t.Primary)?.Display.Key.DevicePath;
+            var primaryId = primaryPath is null ? null : current.Find(primaryPath)?.SystemId;
             try
             {
-                SetTopology(wantOn.Select(d => d.SystemId).ToHashSet());
+                SetTopology(wantOn.Select(d => d.SystemId).ToHashSet(), primaryId);
             }
             catch (DisplayException ex)
             {
@@ -113,7 +115,7 @@ internal static class DisplayWriter
     /// Makes exactly these targets active. Keeps the paths of displays that stay on, finds a
     /// free source for each display being turned on and lets Windows fill in its modes.
     /// </summary>
-    private static void SetTopology(HashSet<string> wanted)
+    private static void SetTopology(HashSet<string> wanted, string? primaryId)
     {
         var (allPaths, _) = Ccd.Query(Ccd.QDC_ALL_PATHS);
         var (activePaths, activeModes) = Ccd.Query(Ccd.QDC_ONLY_ACTIVE_PATHS);
@@ -181,6 +183,25 @@ internal static class DisplayWriter
             p.targetInfo.modeInfoIdx = Remap(p.targetInfo.modeInfoIdx);
             return p;
         }).Concat(added).ToArray();
+
+        // Windows wants the main display at 0,0. If the old main display is going away, slide the
+        // ones that stay so the new main display sits there.
+        var primary = supplied.Cast<DISPLAYCONFIG_PATH_INFO?>()
+            .FirstOrDefault(p => DisplayReader.SystemIdOf(p!.Value.targetInfo) == primaryId);
+        if (primary is { } main && main.sourceInfo.modeInfoIdx < modes.Count)
+        {
+            var origin = modes[(int)main.sourceInfo.modeInfoIdx].sourceMode.position;
+            for (var i = 0; i < modes.Count; i++)
+            {
+                if (modes[i].infoType == DISPLAYCONFIG_MODE_INFO_TYPE.Source)
+                {
+                    var mode = modes[i];
+                    mode.sourceMode.position.x -= origin.x;
+                    mode.sourceMode.position.y -= origin.y;
+                    modes[i] = mode;
+                }
+            }
+        }
 
         var error = Ccd.SetDisplayConfig(
             (uint)supplied.Length, supplied, (uint)modes.Count, modes.ToArray(),
