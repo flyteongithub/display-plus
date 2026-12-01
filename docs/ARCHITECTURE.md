@@ -44,6 +44,16 @@ Each step is skipped when nothing about it changes, so switching to a profile th
 
 `SetTopology` keeps the active paths of displays that stay on (with their modes), finds a free source on the graphics card for each display being turned on and hands the lot to `SetDisplayConfig` with `SDC_ALLOW_CHANGES`, so Windows fills in modes for the new ones. If the driver refuses, it tries again with `SDC_TOPOLOGY_SUPPLIED`, which uses whatever Windows remembers for that set of displays. The GDI step then sets the exact modes and positions.
 
+## Duplicates
+
+Windows duplicates displays by giving them one source between them. A snapshot records each active display's source as `SourceKey`; `DisplaySnapshot.Groups` turns that into groups of displays showing the same picture, main member first. A profile says `MirrorOf` for each duplicate. The planner links each duplicate to the display it copies, which has to be on and have its own picture, leaves duplicates out of the layout and main display choice. It also compares the wanted grouping with the current one (`ApplyPlan.GroupsDiffer`), so switching between extend and duplicate counts as a topology change even with the same displays on.
+
+`SetTopology` gives each display with its own picture a source (keeping the current one where it can), then puts each duplicate on its main display's source. Sources can't be shared across graphics cards, so a duplicate on another card gets its own space with a note instead of failing the switch.
+
+## Automatic switching
+
+After every refresh `AppHost` compares a fingerprint of the connected displays (on or off) with the last one. When it changes, `AutoSwitch.Pick` chooses among profiles with automatic switching on whose displays are all connected, preferring the one that uses the most displays. Switching a profile never changes which displays are connected. Plug events are also ignored for a few seconds after any switch, so it can't loop.
+
 ## Identity and matching
 
 A display is a `DisplayKey`: device path, EDID maker, product code, connector instance and the monitor's own name. `DisplayMatcher` scores pairs (same path beats same model on the same port, beats same model, beats same name) and pairs them greedily, so two identical monitors stay apart by path and a monitor moved to another port is still found.

@@ -5,7 +5,7 @@
 
 <p align="center">
   Display profiles for Windows. Save any multi-display setup and switch to it with one key press.<br>
-  Profiles remember layout, resolution, refresh rate, HDR, scaling and sound output, not just which screens are on.
+  Profiles remember layout, resolution, refresh rate, HDR, scaling, duplicate or extend and sound output, not just which screens are on.
 </p>
 
 <p align="center">
@@ -28,7 +28,9 @@
 2. Double-click it. It's a single file with nothing to install and it doesn't need admin rights.
 3. The app isn't code-signed yet, so Windows may say **"Windows protected your PC"**. Click **More info**, then **Run anyway**.
 
-On first run Display+ looks at what's plugged in and makes a profile for each display on its own plus one with everything on, with shortcuts <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> and so on. A laptop with two monitors gets **Laptop screen**, one profile per monitor and **All displays**; a monitor and a TV get **Monitor**, **TV** and **Both**. Rename them, change them or add your own. It then sits in the tray so the shortcuts work with the window closed.
+Or with winget, once the package is through review: `winget install flyteongithub.DisplayPlus`
+
+On first run Display+ looks at what's plugged in and makes a profile for each display on its own plus one with everything on, with shortcuts <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> and so on. A laptop with two monitors gets **Laptop screen**, one profile per monitor and **All displays**; a monitor and a TV get **Monitor**, **TV**, **Both** and **Duplicate**, the same four choices as <kbd>Win</kbd>+<kbd>P</kbd> but with every setting kept. Rename them, change them or add your own. It then sits in the tray so the shortcuts work with the window closed.
 
 Want to look around without touching your real displays? Run `DisplayPlus.exe --demo` for pretend hardware.
 
@@ -42,6 +44,7 @@ Display+ saves the whole setup, for any number of displays, as a profile and put
 
 **Profiles**
 - Which displays are on and which one is the main display
+- Extend or duplicate, per display: any display can show the same picture as another
 - Resolution, refresh rate, orientation and where each display sits
 - Windows scaling for each display
 - HDR on or off for each display
@@ -51,13 +54,14 @@ Display+ saves the whole setup, for any number of displays, as a profile and put
 
 **Switching**
 - Shortcuts work from anywhere, even with the window closed
+- Profiles can switch by themselves when displays are plugged in or unplugged, like docking a laptop. If several fit, the one using the most displays wins
 - A tray panel with every profile one click away plus a right-click menu
 - A small pop-up confirms each switch (you can turn it off)
 - `DisplayPlus.exe --apply "Desk"` switches and quits, for scripts, shortcuts and Stream Deck buttons
 
 **Everyday display settings**
 - Drag displays around to arrange them, with snapping so they always line up
-- Resolution, refresh rate, orientation, scaling, HDR and the main display, for every display, in one place
+- Resolution, refresh rate, orientation, scaling, HDR, duplicate or extend and the main display, for every display, in one place
 - Changes wait until you press **Apply**, then a 15 second countdown puts things back if a display goes blank
 - **Identify** shows a big number on each display
 - **Save as profile** turns whatever's on screen (applied or not) into a profile
@@ -82,23 +86,26 @@ Display+ saves the whole setup, for any number of displays, as a profile and put
 - **Sound that comes and goes.** HDMI and DisplayPort sound outputs only appear while that display is part of the desktop. Display+ waits a few seconds for them before switching sound.
 - **Moving cables.** Displays are matched by the port they're on first, then by make and model, then by name, so profiles keep working if you move a cable to another port.
 - **Displays a profile doesn't know.** If you plug in something new, existing profiles leave it alone until you add it.
+- **Duplicates.** A duplicate shows the picture of the display it copies, at that display's resolution. Displays on different graphics cards can't share a picture, so a duplicate across cards gets its own space instead, with a note.
+- **Automatic switching.** It only reacts to displays being plugged in or unplugged, not to profiles you switch to yourself. It also waits a few seconds after any switch so a display that flickers off and on can't set it going again.
 
 ## What it can't do
 
 - **Switch a display's power.** Turning a display off in a profile takes it off the desktop and most monitors then go to standby by themselves. TVs usually stay on with a "no signal" screen; powering them off needs HDMI-CEC, which almost no PC graphics card exposes to Windows.
 - **DDC/CI on most TVs.** Brightness and input control need the display to support DDC/CI. Most monitors do, most TVs don't.
-- **Duplicate (mirror) mode.** Profiles extend the desktop. Mirroring is on the roadmap.
 
 ## Roadmap
 
 - [x] Engine: profiles, planning, layout rules and display matching
 - [x] Windows layer: CCD, GDI, DDC/CI, audio, hotkeys
 - [x] WPF app with tray, overlay and editor
-- [ ] First preview release
-- [ ] Duplicate (mirror) mode in profiles
-- [ ] Switch profiles automatically when a display is plugged in
-- [ ] Code signing, so the SmartScreen warning goes away
-- [ ] winget package
+- [x] First preview release
+- [x] Duplicate (mirror) mode in profiles
+- [x] Switch profiles automatically when a display is plugged in
+- [ ] Code signing, so the SmartScreen warning goes away (the release workflow is ready; it needs a certificate, see [PUBLISHING.md](docs/PUBLISHING.md))
+- [ ] winget package (the workflow is ready; it needs a token, see [PUBLISHING.md](docs/PUBLISHING.md))
+- [ ] Per-app profiles: switch when a game or app starts and back when it closes
+- [ ] Night light and colour profiles per profile
 
 ## Requirements
 
@@ -134,8 +141,11 @@ src/
 tests/
   DisplayPlus.Core.Tests/      unit tests for the engine
   DisplayPlus.Windows.Tests/   struct layouts and read-only tests on real displays
+build/
+  winget-manifests.ps1         writes winget manifests for a release
 docs/
   ARCHITECTURE.md              how the pieces fit together
+  PUBLISHING.md                releases, winget and code signing
 ```
 
 ## Contributing

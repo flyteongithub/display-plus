@@ -1,0 +1,70 @@
+name: winget
+
+# Sends each release to the Windows Package Manager community repository, so people can
+# `winget install flyteongithub.DisplayPlus`.
+#
+# Needs a WINGET_TOKEN secret: a classic GitHub token with the public_repo scope. wingetcreate
+# uses it to fork microsoft/winget-pkgs under your account and open the pull request. Without
+# the secret this does nothing. Run it by hand (Actions > winget > Run workflow) to send a
+# release that came out before the secret existed.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to send, like v0.2.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: windows-latest
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check for the token
+        id: token
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WINGET_TOKEN)) {
+            "No WINGET_TOKEN secret, so nothing is sent. See docs/PUBLISHING.md."
+            "ready=false" >> $env:GITHUB_OUTPUT
+          } else {
+            "ready=true" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Wait for the release files
+        if: steps.token.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          # The Release workflow builds and attaches the .exe files; give it time to finish.
+          $version = $env:TAG.TrimStart('v')
+          for ($i = 0; $i -lt 40; $i++) {
+            $names = gh release view $env:TAG --json assets --jq '.assets[].name'
+            if ($names -match "win-x64" -and $names -match "win-arm64") { break }
+            Start-Sleep -Seconds 30
+          }
+          gh release download $env:TAG --pattern "DisplayPlus-$version-win-*.exe" --dir release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Write manifests and submit
+        if: steps.token.outputs.ready == 'true'
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          ./build/winget-manifests.ps1 -Version $version `
+            -X64 "release/DisplayPlus-$version-win-x64.exe" `
+            -Arm64 "release/DisplayPlus-$version-win-arm64.exe" `
+            -Out manifests
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          ./wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "flyteongithub.DisplayPlus version $version" manifests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

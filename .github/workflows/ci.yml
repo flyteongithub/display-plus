@@ -56,6 +56,12 @@ jobs:
           Copy-Item "$out/*.png" ui-render -ErrorAction SilentlyContinue
           if ($app.ExitCode -ne 0) { exit 1 }
 
+      - name: Check the winget manifest script
+        shell: pwsh
+        run: |
+          ./build/winget-manifests.ps1 -Version 0.0.0 -X64 publish/win-x64/DisplayPlus.exe -Arm64 publish/win-x64/DisplayPlus.exe -Out winget-check
+          Get-Content winget-check/*.installer.yaml
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
