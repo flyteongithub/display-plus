@@ -4,8 +4,8 @@
 </h1>
 
 <p align="center">
-  Switch between your monitor, your TV or both with one key press.<br>
-  Profiles remember resolution, refresh rate, HDR, scaling and sound output, not just which screen is on.
+  Display profiles for Windows. Save any multi-display setup and switch to it with one key press.<br>
+  Profiles remember layout, resolution, refresh rate, HDR, scaling and sound output, not just which screens are on.
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-    <img src="docs/screenshot-light.png" alt="Display+ showing a 1440p monitor and a 4K TV side by side" width="860">
+    <img src="docs/screenshot-light.png" alt="Display+ showing two displays side by side in the arrangement view" width="860">
   </picture>
 </p>
 
@@ -28,15 +28,15 @@
 2. Double-click it. It's a single file with nothing to install and it doesn't need admin rights.
 3. The app isn't code-signed yet, so Windows may say **"Windows protected your PC"**. Click **More info**, then **Run anyway**.
 
-On first run Display+ looks at what's plugged in and makes a profile for each display on its own plus one with everything on. With a monitor and a TV that's **Monitor**, **TV** and **Both** on <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>2</kbd> and <kbd>3</kbd>. It then sits in the tray so the shortcuts work with the window closed.
+On first run Display+ looks at what's plugged in and makes a profile for each display on its own plus one with everything on, with shortcuts <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> and so on. A laptop with two monitors gets **Laptop screen**, one profile per monitor and **All displays**; a monitor and a TV get **Monitor**, **TV** and **Both**. Rename them, change them or add your own. It then sits in the tray so the shortcuts work with the window closed.
 
 Want to look around without touching your real displays? Run `DisplayPlus.exe --demo` for pretend hardware.
 
 ## Why
 
-<kbd>Win</kbd>+<kbd>P</kbd> can turn a second screen on or off, but that's all it does. Switch from a 360 Hz monitor to a TV and back and you can end up at 60 Hz, with the wrong scaling, HDR in the wrong state and sound still going to the wrong place. Fixing it means a trip through Settings every time.
+Windows forgets more than it should every time displays come and go. Dock a laptop, switch a gaming monitor over to a TV, turn off a side screen for a game or plug in a projector. Each time you can end up at 60 Hz, with the wrong scaling, the wrong main display, HDR in the wrong state, displays in the wrong order and sound going to the wrong place. <kbd>Win</kbd>+<kbd>P</kbd> only picks which screens are on. Fixing the rest means a trip through Settings every time.
 
-Display+ saves the whole setup as a profile and puts it back exactly, in one go, from a shortcut, the tray or a script.
+Display+ saves the whole setup, for any number of displays, as a profile and puts it back exactly, in one go, from a shortcut, the tray or a script.
 
 ## What it does
 
@@ -45,7 +45,7 @@ Display+ saves the whole setup as a profile and puts it back exactly, in one go,
 - Resolution, refresh rate, orientation and where each display sits
 - Windows scaling for each display
 - HDR on or off for each display
-- The sound output to switch to, like the TV's HDMI audio
+- The sound output to switch to, like a TV's or monitor's HDMI audio or a headset
 - A global shortcut for each profile, plus one shortcut that steps through them all
 - Displays that aren't plugged in are skipped rather than treated as an error and a profile never turns every display off
 
@@ -53,7 +53,7 @@ Display+ saves the whole setup as a profile and puts it back exactly, in one go,
 - Shortcuts work from anywhere, even with the window closed
 - A tray panel with every profile one click away plus a right-click menu
 - A small pop-up confirms each switch (you can turn it off)
-- `DisplayPlus.exe --apply "TV"` switches and quits, for scripts, shortcuts and Stream Deck buttons
+- `DisplayPlus.exe --apply "Desk"` switches and quits, for scripts, shortcuts and Stream Deck buttons
 
 **Everyday display settings**
 - Drag displays around to arrange them, with snapping so they always line up
@@ -68,7 +68,7 @@ Display+ saves the whole setup as a profile and puts it back exactly, in one go,
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/profile-dark.png">
-    <img src="docs/profile-light.png" alt="The TV profile with its shortcut and sound output" width="600">
+    <img src="docs/profile-light.png" alt="A profile with its shortcut and sound output" width="600">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/tray-dark.png">
@@ -78,14 +78,14 @@ Display+ saves the whole setup as a profile and puts it back exactly, in one go,
 
 ## Good to know
 
-- **Displays that are off.** Windows only lists a display's modes while it's on. Display+ remembers them each time a display is on, so you can set up a TV's profile while it's off. Before that it offers the TV's native mode.
-- **TV sound.** A TV's HDMI sound output only appears once the TV is part of the desktop. Display+ waits a few seconds for it before switching.
+- **Displays that are off.** Windows only lists a display's modes while it's on. Display+ remembers them each time a display is on, so you can set up a profile for a display that's currently off. Before it has seen one on, it offers the display's native mode.
+- **Sound that comes and goes.** HDMI and DisplayPort sound outputs only appear while that display is part of the desktop. Display+ waits a few seconds for them before switching sound.
 - **Moving cables.** Displays are matched by the port they're on first, then by make and model, then by name, so profiles keep working if you move a cable to another port.
 - **Displays a profile doesn't know.** If you plug in something new, existing profiles leave it alone until you add it.
 
 ## What it can't do
 
-- **Turn a TV on or off.** That needs HDMI-CEC, which almost no PC graphics card exposes to Windows. Display+ switches the TV in and out of the desktop, not its power.
+- **Switch a display's power.** Turning a display off in a profile takes it off the desktop and most monitors then go to standby by themselves. TVs usually stay on with a "no signal" screen; powering them off needs HDMI-CEC, which almost no PC graphics card exposes to Windows.
 - **DDC/CI on most TVs.** Brightness and input control need the display to support DDC/CI. Most monitors do, most TVs don't.
 - **Duplicate (mirror) mode.** Profiles extend the desktop. Mirroring is on the roadmap.
 

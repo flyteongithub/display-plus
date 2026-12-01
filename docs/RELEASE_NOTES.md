@@ -1,8 +1,8 @@
-First preview of Display+.
+First preview of Display+, display profiles for Windows.
 
-**Profiles** remember which displays are on, the main display, resolution, refresh rate, orientation, position, scaling, HDR and the sound output. Each one can have a global shortcut and one more shortcut steps through them all.
+**Profiles** remember which displays are on, the main display, resolution, refresh rate, orientation, position, scaling, HDR and the sound output, for any number of displays. Each one can have a global shortcut and one more shortcut steps through them all.
 
-**First run** makes a profile for each display plus one with everything on, so a monitor and a TV get Monitor, TV and Both on Ctrl+Alt+1, 2 and 3.
+**First run** makes a profile for each display on its own plus one with everything on, on Ctrl+Alt+1, 2, 3 and so on.
 
 **Switching** works from shortcuts, the tray panel, the tray menu or `DisplayPlus.exe --apply "Name"`.
 

@@ -63,7 +63,7 @@
                     <TextBlock Text="Each profile has its own shortcut too. Set it on the profile's page." Style="{StaticResource CaptionText}" />
                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                         <Border Style="{StaticResource Chip}">
-                            <TextBlock Text="DisplayPlus.exe --apply &quot;TV&quot;" FontFamily="Cascadia Mono, Consolas" FontSize="12" />
+                            <TextBlock Text="DisplayPlus.exe --apply &quot;Desk&quot;" FontFamily="Cascadia Mono, Consolas" FontSize="12" />
                         </Border>
                         <TextBlock Text="switches to a profile and exits. Handy for scripts and Stream Deck buttons." Style="{StaticResource CaptionText}"
                                    VerticalAlignment="Center" Margin="10,0,0,0" />
