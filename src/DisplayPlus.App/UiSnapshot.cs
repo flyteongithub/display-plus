@@ -51,6 +51,7 @@ internal static class UiSnapshot
         await host.ApplyProfileAsync(host.Settings.Profiles[0], fromShortcut: false);
 
         var main = new MainWindow(host, confirmKeep: null);
+        main.ViewModel.Banner = "";
         app.MainWindow = main;
         main.Show();
         await Settle(main);
@@ -67,7 +68,6 @@ internal static class UiSnapshot
         await SaveAt(main, 1200, 800, Path.Combine(folder, $"profile-{suffix}.png"));
 
         // Both on, which shows off the arrangement view best.
-        main.ViewModel.Banner = "";
         var both = host.Settings.Profiles.First(p => p.Name == "Both");
         await host.ApplyProfileAsync(both, fromShortcut: false);
         main.ViewModel.SelectedItem = main.ViewModel.Live;
@@ -90,7 +90,7 @@ internal static class UiSnapshot
         await Settle(flyout);
         if (flyout.Content is FrameworkElement content)
         {
-            Save(flyout, content, content.ActualWidth, content.ActualHeight, Path.Combine(folder, $"tray-{suffix}.png"), transparent: true, fit: 1);
+            Save(flyout, content, content.ActualWidth, content.ActualHeight, Path.Combine(folder, $"tray-{suffix}.png"), transparent: true);
         }
 
         flyout.Close();
@@ -125,7 +125,7 @@ internal static class UiSnapshot
         try
         {
             await Settle(window);
-            Save(window, content, content.ActualWidth, content.ActualHeight, path, transparent: false, fit);
+            Save(window, content, content.ActualWidth, content.ActualHeight, path, transparent: false);
         }
         finally
         {
@@ -134,7 +134,7 @@ internal static class UiSnapshot
         }
     }
 
-    private static void Save(Window window, FrameworkElement content, double width, double height, string path, bool transparent, double fit)
+    private static void Save(Window window, FrameworkElement content, double width, double height, string path, bool transparent)
     {
         // Render at 1.5x so the pictures look sharp on high-DPI screens.
         const double scale = 1.5;
@@ -152,15 +152,7 @@ internal static class UiSnapshot
                 context.DrawRectangle(background, null, new Rect(0, 0, width, height));
             }
 
-            // Map exactly the content's own (shrunk) area back to full size, so anything drawn
-            // outside it, like a shadow, can't throw the picture off.
-            var brush = new VisualBrush(content)
-            {
-                Stretch = Stretch.Fill,
-                ViewboxUnits = BrushMappingMode.Absolute,
-                Viewbox = new Rect(0, 0, width * fit, height * fit),
-            };
-            context.DrawRectangle(brush, null, new Rect(0, 0, width, height));
+            context.DrawRectangle(new VisualBrush(content), null, new Rect(0, 0, width, height));
         }
 
         var bitmap = new RenderTargetBitmap(

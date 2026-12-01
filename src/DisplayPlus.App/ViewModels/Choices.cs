@@ -76,7 +76,8 @@ public sealed record IconChoice(ProfileIcon Icon)
 /// <summary>A sound output, or "Don't change" when <see cref="Target"/> is null.</summary>
 public sealed record AudioChoice(AudioTarget? Target, bool IsAvailable)
 {
-    public string Label => Target is null ? "Don't change" : IsAvailable ? Target.Name : $"{Target.Name} (not connected)";
+    // A TV's sound output only exists while the TV is on, so a missing one is normal. Just show its name.
+    public string Label => Target?.Name ?? "Don't change";
 
     public override string ToString() => Label;
 }
