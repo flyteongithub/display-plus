@@ -110,8 +110,8 @@ internal static class UiSnapshot
         await Settle(null);
     }
 
-    // Shrinks the window to its smallest height, saves it, scrolls the page to the end and saves
-    // it again, then puts the window back.
+    // Lays the window out at its smallest size (the same trick as SaveAt, the other way round),
+    // saves it, scrolls the page to the end and saves it again.
     private static async Task SaveSmall(Window window, string top, string end)
     {
         if (window.Content is not FrameworkElement content)
@@ -119,9 +119,10 @@ internal static class UiSnapshot
             return;
         }
 
-        var (width, height) = (window.Width, window.Height);
-        window.Width = window.MinWidth;
-        window.Height = window.MinHeight;
+        // The content area of a window at its minimum size, 980 x 500.
+        const double width = 964;
+        const double height = 460;
+        content.LayoutTransform = new ScaleTransform(content.ActualWidth / width, content.ActualHeight / height);
         try
         {
             await Settle(window);
@@ -141,8 +142,7 @@ internal static class UiSnapshot
         }
         finally
         {
-            window.Width = width;
-            window.Height = height;
+            content.LayoutTransform = Transform.Identity;
             await Settle(window);
         }
     }

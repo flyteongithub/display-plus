@@ -16,7 +16,7 @@
             <Grid Style="{StaticResource ScrollPageContent}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" MinHeight="190" />
+                    <RowDefinition Height="*" MinHeight="280" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
